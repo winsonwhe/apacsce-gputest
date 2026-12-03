@@ -30,6 +30,7 @@ HOST_RE = re.compile(r'^[A-Za-z0-9_][A-Za-z0-9_.:%-]*$')
 USER_RE = re.compile(r'^[A-Za-z0-9_][A-Za-z0-9_.-]*$')
 ID_RE = re.compile(r'^[0-9a-f]{32}$')
 MAX_BODY = 128 * 1024
+TITLE_MAX = 120
 
 
 def read_json(path, default):
@@ -146,6 +147,9 @@ class Controller:
         for flag in ('dry_run', 'mock'):
             if not isinstance(data.get(flag, False), bool):
                 raise TypeError(f'{flag} must be boolean')
+        title = str(data.get('title', '')).strip()
+        if len(title) > TITLE_MAX:
+            raise ValueError(f'title must be at most {TITLE_MAX} characters')
         job_id = uuid.uuid4().hex
         directory = self.job_dir(job_id)
         directory.mkdir(mode=0o700)
@@ -190,7 +194,7 @@ class Controller:
             if data.get(flag, False):
                 cmd.append('--' + flag.replace('_', '-'))
         job = {'id': job_id, 'status': 'created', 'created_at': time.time(), 'sku': sku,
-               'level': level, 'nodes': hosts, 'tests': tests, 'dry_run': data.get('dry_run', False),
+               'level': level, 'title': title or f'{sku} {level} test', 'nodes': hosts, 'tests': tests, 'dry_run': data.get('dry_run', False),
                'mock': data.get('mock', False)}
         self.write_json(directory / 'job.json', job)
         with self.lock:
@@ -214,6 +218,20 @@ class Controller:
         self.write_json(directory / 'job.json', job)
         with self.lock:
             self.active.discard(job['id'])
+
+    def save_title(self, job_id, title):
+        if not isinstance(title, str):
+            raise TypeError('title must be a string')
+        title = title.strip()
+        if not title or len(title) > TITLE_MAX:
+            raise ValueError(f'title must be between 1 and {TITLE_MAX} characters')
+        directory = self.job_dir(job_id)
+        job = read_json(directory / 'job.json', None)
+        if not isinstance(job, dict):
+            raise TypeError('run not found')
+        job['title'] = title
+        self.write_json(directory / 'job.json', job)
+        return job
 
     def save_key(self, key):
         if not isinstance(key, str) or not key.startswith(('-----BEGIN OPENSSH PRIVATE KEY-----',
@@ -309,6 +327,8 @@ def make_handler(controller):
                     self.send_data({'status': 'stored'})
                 elif path == '/api/runs':
                     self.send_data({'job': controller.start_run(payload)}, status=202)
+                elif path.startswith('/api/runs/') and path.count('/') == 3:
+                    self.send_data({'job': controller.save_title(path.split('/')[3], payload.get('title'))})
                 else:
                     self.send_data({'error': 'not found'}, status=404)
             except (ValueError, TypeError, OSError) as exc:

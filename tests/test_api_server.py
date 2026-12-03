@@ -28,11 +28,13 @@ def test_dry_run_creates_persistent_reports_and_uses_configured_ssh(tmp_path):
     controller = Controller(tmp_path)
     controller.save_nodes([{'host': 'gpu-1', 'user': 'opc', 'port': 2222}])
     job = controller.start_run({'sku': 'gb300', 'level': 'basic', 'nodes': ['gpu-1'],
-                                'tests': ['nvidia_smi'], 'dry_run': True})
+                                'tests': ['nvidia_smi'], 'dry_run': True, 'title': 'Baseline pass'})
     deadline = time.monotonic() + 20
     while job['id'] in controller.active and time.monotonic() < deadline:
         time.sleep(0.05)
     saved = controller.job(job['id'])
+    assert saved['title'] == 'Baseline pass'
+    assert controller.save_title(job['id'], 'Renamed baseline')['title'] == 'Renamed baseline'
     assert saved['status'] == 'completed'
     directory = tmp_path / job['id']
     assert 'Port 2222' in (directory / 'ssh_config').read_text()
