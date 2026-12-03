@@ -187,14 +187,10 @@ td strong { color: var(--ink); }
 .catalog-test-link span { font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
 .catalog-test-label { padding: 2px 6px; border-radius: 4px; line-height: 1.35; }
 .catalog-test-placeholder { visibility: hidden; min-height: 40px; pointer-events: none; }
-.catalog-color-0 { background: #e8f1ff; color: #245a9b; }
-.catalog-color-1 { background: #e8f7ef; color: #216f4d; }
-.catalog-color-2 { background: #fff2dc; color: #8a5b12; }
-.catalog-color-3 { background: #f4eaff; color: #6b43a0; }
-.catalog-color-4 { background: #ffe9ed; color: #a34557; }
-.catalog-color-5 { background: #e5f6f7; color: #176c72; }
-.catalog-color-6 { background: #f0eee8; color: #655a43; }
-.catalog-color-7 { background: #edf0f5; color: #4e5f78; }
+.catalog-unique-level-0 { background: #e8f1ff; color: #245a9b; }
+.catalog-unique-level-1 { background: #fff2dc; color: #8a5b12; }
+.catalog-unique-level-2 { background: #e8f7ef; color: #216f4d; }
+.catalog-unique-level-3 { background: #f4eaff; color: #6b43a0; }
 .catalog-test-link small { color: var(--muted); font-size: 10px; white-space: nowrap; }
 .catalog-empty { color: var(--muted); font-size: 12px; padding: 8px 0; }
 .catalog-details-panel { margin-top: 20px; overflow: hidden; }

@@ -47,11 +47,6 @@ const catalogDetails = [
   ['Distributed GPU validation','nccl','nccl_alltoall','Multi-host NCCL all-to-all bandwidth','mpirun ... alltoall_perf -b 1G -e 16G -f 2 -g 1 -n 50','All; multi-host'],
 ];
 const catalogSlug = value => String(value).toLowerCase().replace(/[^a-z0-9]+/g, '-');
-const catalogColorClass = value => {
-  let hash = 0;
-  for (const char of String(value)) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return `catalog-color-${hash % 8}`;
-};
 async function api(path, payload) {
   const response = await fetch(path, payload === undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
   const data = await response.json();
@@ -93,22 +88,26 @@ function renderCatalog(){
   const namesByLevel = levels.map(level => state.catalog.levels[`${sku}_${level}`] || state.catalog.levels[level] || []);
   const frequency = new Map();
   const firstSeen = new Map();
+  const ownerLevel = new Map();
   namesByLevel.forEach(names => names.forEach((name, index) => {
     frequency.set(name, (frequency.get(name) || 0) + 1);
     if (!firstSeen.has(name)) firstSeen.set(name, index);
+    if (!ownerLevel.has(name)) ownerLevel.set(name, namesByLevel.findIndex(levelNames => levelNames.includes(name)));
   }));
   const orderedNames = [...frequency.keys()].sort((a, b) =>
-    frequency.get(b) - frequency.get(a) || firstSeen.get(a) - firstSeen.get(b) || a.localeCompare(b));
+    (frequency.get(a) === levels.length ? 1 : 0) - (frequency.get(b) === levels.length ? 1 : 0) ||
+    ownerLevel.get(a) - ownerLevel.get(b) || firstSeen.get(a) - firstSeen.get(b) || a.localeCompare(b));
   const headers=levels.map(level=>{
     const names=namesByLevel[levels.indexOf(level)];
     return `<div class="catalog-level-heading"><div><span class="catalog-level-kicker">${escapeHtml(level.split('_').pop())}</span><h2>${escapeHtml(levelLabels[level] || level)}</h2></div><span class="catalog-level-count">${names.length} checks</span></div>`;
   }).join('');
   const columns=namesByLevel.map(names=>new Set(names));
-  const cells=orderedNames.map(name=>columns.map(names=>{
+  const cells=orderedNames.map(name=>columns.map((names, levelIndex)=>{
     if (!names.has(name)) return '<span class="catalog-test-link catalog-test-placeholder" aria-hidden="true"></span>';
     const check=checksByName.get(name);
     const target=`catalog-detail-${catalogSlug(name)}`;
-    return `<a class="catalog-test-link" href="#${target}"><span class="catalog-test-label ${catalogColorClass(name)}">${escapeHtml(name)}</span><small>${escapeHtml(check?.category || 'check')}</small></a>`;
+    const differentClass = frequency.get(name) < levels.length ? ` catalog-unique-level-${levelIndex}` : '';
+    return `<a class="catalog-test-link" href="#${target}"><span class="catalog-test-label${differentClass}">${escapeHtml(name)}</span><small>${escapeHtml(check?.category || 'check')}</small></a>`;
   }).join('')).join('');
   const sections=`<div class="catalog-level-grid">${headers}${cells}</div>`;
   $('catalog-list').innerHTML=sections;
