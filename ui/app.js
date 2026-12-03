@@ -2,6 +2,51 @@
 const state = {nodes: [], runs: [], catalog: null, current: null, timer: null, compare: new Set()};
 const $ = id => document.getElementById(id);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const catalogDetails = [
+  ['System validation','preflight','software_versions','Driver, firmware and installed software versions','nvidia-smi --query-gpu=driver_version,vbios_version --format=csv,noheader; nvcc --version; ofed_info -s; dcgmi --version; ibv_devinfo --version','All'],
+  ['System validation','preflight','oca_version','Oracle Cloud Agent package version on each host; configurable minimum version','cat /etc/os-release; rpm -q, dpkg-query, and snap list for oracle-cloud-agent','All; Linux package installations; missing or uncomparable versions WARN'],
+  ['System validation','preflight','numa_topology','CPU and memory NUMA topology','numactl --hardware','All'],
+  ['System validation','preflight','ssh_connectivity','SSH access and launcher-to-peer connectivity','hostname over SSH; ssh -o BatchMode=yes hostname','All; multi-host'],
+  ['GPU validation','preflight','nvidia_smi','GPU inventory, driver, memory and ECC mode','nvidia-smi --query-gpu=index,name,driver_version,memory.total,ecc.mode.current --format=csv,noheader,nounits','All'],
+  ['GPU validation','preflight','gpu_topology','GPU and NIC topology inventory','nvidia-smi topo -m','All'],
+  ['GPU validation','preflight','numa_affinity','GPU CPU/NUMA affinity reported by the driver','nvidia-smi topo -m CPU/NUMA affinity columns','All; warns when the driver does not expose affinity'],
+  ['GPU validation','preflight','pcie_link','GPU PCIe link status and negotiated characteristics','nvidia-smi -q','All'],
+  ['GPU validation','preflight','nvlink','GPU NVLink status','nvidia-smi nvlink -s','A100, H100, H200, B200, GB200 and GB300; others SKIP'],
+  ['GPU validation','preflight','fabricmanager','Fabric Manager service state','systemctl is-active nvidia-fabricmanager','A100, H100, H200, B200, GB200, B300, GB300; others SKIP'],
+  ['GPU validation','preflight','kernel_xid','NVIDIA Xid events in the current boot log','journalctl -k --no-pager -b','All'],
+  ['GPU validation','preflight','ecc_remap','ECC errors, retired pages and row remapping','nvidia-smi -q -d ECC,REMAP,RETIRED_PAGES','All'],
+  ['GPU validation','preflight','clocks_throttle','GPU hardware slowdown, thermal and power-brake events','nvidia-smi --query-gpu=index,clocks_event_reasons.active --format=csv,noheader','All'],
+  ['GPU validation','diagnostics','dcgmi','DCGM diagnostic suite','dcgmi diag -r <level> -j','All'],
+  ['GPU validation','bandwidth','babelstream','GPU memory bandwidth workloads','cuda-stream --device <gpu>','All'],
+  ['GPU validation','bandwidth','nvbandwidth','Configured GPU memory and interconnect bandwidth workloads','nvbandwidth -t <configured-test>; optional mpirun for multi-node','All; multi-node is GB300 only and requires at least two hosts'],
+  ['GPU validation','burn','gpu_burn','Sustained GPU compute stress and health monitoring','gpu_burn -m <percent>% [-tc] [-d] <seconds>','All'],
+  ['GPU validation','burn','gpu_fryer','Sustained GPU compute stress using Hugging Face gpu-fryer','gpu-fryer [options] <seconds>','All'],
+  ['Network validation','preflight','network_mode','Detect or confirm the OCI RDMA network mode','curl -fsSL --max-time <seconds> -H Authorization: Bearer Oracle <IMDS-host-URL>','All'],
+  ['Network validation','diagnostics','nic_inventory','NIC carrier, negotiated speed and optional expected LLDP peer','ethtool <interface>; optional lldpcli','All; enable and configure interfaces'],
+  ['Network validation','preflight','rdma_iface','Active RDMA devices, netdevs and multiplanar VRF bindings','rdma link; ip -j -d link show in multiplanar mode','All; requires suitable RDMA devices'],
+  ['Network validation','preflight','rdma_link','Active RDMA devices and VRF bindings','rdma link; ip -j -d link show in multiplanar mode','All; requires suitable RDMA devices'],
+  ['Network validation','diagnostics','network_ping','Configured local or cross-host IP paths and packet loss','ping with configured source, family and optional VRF','All; enable and configure paths'],
+  ['Network validation','rdma','gpudirect_rdma','GPUDirect RDMA prerequisites','lsmod; ib_write_bw --help','All; requires GPUDirect RDMA prerequisites'],
+  ['Network validation','rdma','rdma_bw','Per-rail RDMA write bandwidth','ib_write_bw [options] -d <device> [server-address]','All; multi-host, suitable RDMA devices required'],
+  ['Network validation','rdma','rdma_lat','Per-rail RDMA write latency','ib_write_lat [options] -d <device> [server-address]','All; multi-host, suitable RDMA devices required'],
+  ['Network validation','rdma','rdma_perf','Per-rail RDMA write bandwidth and latency','ib_write_bw; ib_write_lat','All; multi-host, suitable RDMA devices required'],
+  ['Network validation','rdma','rdma_read','Per-rail RDMA read bandwidth','ib_read_bw [options] -d <device> [server-address]','All; multi-host, suitable RDMA devices required'],
+  ['Network validation','rdma','rdma_send','Per-rail RDMA send bandwidth','ib_send_bw [options] -d <device> [server-address]','All; multi-host, suitable RDMA devices required'],
+  ['Network validation','rdma','gdr_perf','Per-rail RDMA write bandwidth using GPU memory','ib_write_bw [options] --use_cuda -d <device> [server-address]','All; multi-host, CUDA-enabled perftest and GPUDirect RDMA required'],
+  ['Network validation','diagnostics','tcp_bandwidth','Frontend or backend TCP throughput','iperf3 client with source binding and optional VRF','All; enable and configure paths and running target servers'],
+  ['Storage validation','diagnostics','storage','Filesystem capacity and striping; optional read-only I/O','df -hT <path>; xfs_info <path>; lfs df -h <path>; optional fio','All; disabled until configured'],
+  ['Storage validation','diagnostics','lustre_client','Lustre mount, capacity and stripe configuration','findmnt; lfs df; lfs getstripe','All; enable and configure a mounted Lustre path'],
+  ['Storage validation','diagnostics','filesystem_perf','Local NVMe, shared filesystem or Lustre read/write throughput and IOPS','fio on configured files or dedicated test directories','All; enable and configure jobs, paths and workload'],
+  ['Storage validation','diagnostics','object_storage','OCI Object Storage download throughput','oci os object get; wc; temporary-file cleanup','All; enable and configure bucket and scratch directory'],
+  ['Storage validation','diagnostics','object_upload','OCI Object Storage upload throughput and temporary object cleanup','oci os object put; oci os object delete','All; enable and configure source file, bucket and access'],
+  ['Distributed GPU validation','nccl','nccl_local_alltoall','Single-host NCCL all-to-all bandwidth','alltoall_perf -b 8 -e 8G -f 2 -g <gpu-count>','All; local host'],
+  ['Distributed GPU validation','nccl','nccl_local_allreduce','Single-host NCCL all-reduce bandwidth','all_reduce_perf -b 8 -e 8G -f 2 -g <gpu-count>','All; local host'],
+  ['Distributed GPU validation','preflight','placement','GPU memory fabric and deployment-group placement','IMDS curl; select hosts from inventory','All; multi-host'],
+  ['Distributed GPU validation','preflight','imex','IMEX service and configured multi-host membership','cat /etc/nvidia-imex/nodes_config.cfg; systemctl is-active nvidia-imex','GB200, GB300; multi-host'],
+  ['Distributed GPU validation','nccl','nccl_allreduce','Multi-host NCCL all-reduce bandwidth','mpirun ... all_reduce_perf -b 1G -e 16G -f 2 -g 1 -n 50','All; multi-host'],
+  ['Distributed GPU validation','nccl','nccl_alltoall','Multi-host NCCL all-to-all bandwidth','mpirun ... alltoall_perf -b 1G -e 16G -f 2 -g 1 -n 50','All; multi-host'],
+];
+const catalogSlug = value => String(value).toLowerCase().replace(/[^a-z0-9]+/g, '-');
 async function api(path, payload) {
   const response = await fetch(path, payload === undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
   const data = await response.json();
@@ -30,12 +75,17 @@ function updateCount(){ $('check-count').textContent=document.querySelectorAll('
 function renderCatalog(){
   if(!state.catalog) return;
   const levels=state.catalog.level_options || ['ubuntu_basic','ubuntu_extended','custom_image_basic','custom_image_extended'];
-  const grouped=state.catalog.checks.reduce((map, check)=>{(map[check.category] ||= []).push(check); return map;}, {});
-  $('catalog-list').innerHTML=Object.entries(grouped).map(([category, checks])=>`<section class="catalog-group"><div class="catalog-group-header"><h3>${escapeHtml(category)}</h3><span>${checks.length} checks</span></div>${checks.map(c=>{
-    const configured=[];
-    for(const sku of state.catalog.skus){ for(const level of levels){ if((c.levels?.[sku]?.[level]||[]).includes(c.name)) configured.push(`${sku} · ${level}`); } }
-    return `<div class="catalog-row"><div><strong>${escapeHtml(c.name)}</strong><small>${c.multi_host?'Multi-host':'Single-host'}${c.skus?.length?' · '+escapeHtml(c.skus.join(', ')):''}</small></div><div class="catalog-levels">${configured.length?configured.map(x=>`<span>${escapeHtml(x)}</span>`).join(''):'<span>Not in a preset</span>'}</div></div>`;
-  }).join('')}</section>`).join('') || '<p class="empty">No checks registered.</p>';
+  const sku=$('catalog-sku')?.value || state.catalog.skus[0];
+  const levelLabels={ubuntu_basic:'Ubuntu · Basic',ubuntu_extended:'Ubuntu · Extended',custom_image_basic:'Custom image · Basic',custom_image_extended:'Custom image · Extended'};
+  const checksByName=new Map(state.catalog.checks.map(check=>[check.name,check]));
+  const sections=levels.map(level=>{
+    const names=state.catalog.levels[`${sku}_${level}`] || state.catalog.levels[level] || [];
+    return `<section class="catalog-level"><div class="catalog-level-heading"><div><span class="catalog-level-kicker">${escapeHtml(level.split('_').pop())}</span><h2>${escapeHtml(levelLabels[level] || level)}</h2></div><span class="catalog-level-count">${names.length} checks</span></div><div class="catalog-test-list">${names.map(name=>{const check=checksByName.get(name);const target=`catalog-detail-${catalogSlug(name)}`;return `<a class="catalog-test-link" href="#${target}"><span>${escapeHtml(name)}</span><small>${escapeHtml(check?.category || 'check')}</small></a>`;}).join('') || '<span class="catalog-empty">No checks configured</span>'}</div></section>`;
+  }).join('');
+  $('catalog-list').innerHTML=`<div class="catalog-level-grid">${sections}</div>`;
+  const rows=catalogDetails;
+  $('catalog-details').innerHTML=rows.map(([section,category,name,content,commands,target])=>`<tr id="catalog-detail-${catalogSlug(name)}"><td><span class="catalog-section-label">${escapeHtml(section)}</span><span class="catalog-category">${escapeHtml(category)}</span></td><td><strong>${escapeHtml(name)}</strong></td><td>${escapeHtml(content)}</td><td><code>${escapeHtml(commands)}</code></td><td>${escapeHtml(target)}</td></tr>`).join('');
+  $('catalog-count').textContent=`${sku.toUpperCase()} · ${new Set(levels.flatMap(level=>state.catalog.levels[`${sku}_${level}`] || state.catalog.levels[level] || [])).size} unique checks`;
 }
 function renderRuns(){
   const rows=state.runs.map(r=>`<tr><td><input class="run-compare" type="checkbox" data-compare="${escapeHtml(r.id)}" ${state.compare.has(r.id)?'checked':''} aria-label="Select ${escapeHtml(r.title || r.id.slice(0,12))} for comparison"></td><td><button class="text-button" data-run="${escapeHtml(r.id)}">${escapeHtml(r.title || r.id.slice(0,12))}</button></td><td>${new Date(r.created_at*1000).toLocaleString()}</td><td>${escapeHtml(r.sku)} / ${escapeHtml(r.level)}</td><td>${r.nodes.length}</td><td>${escapeHtml(r.status)}</td></tr>`).join('');
@@ -88,5 +138,5 @@ async function details(id){
 }
 function parseNodes(text){return text.split(/\n/).map(x=>x.trim()).filter(Boolean).map(line=>{const m=line.match(/^(?:([A-Za-z0-9_][A-Za-z0-9_.-]*)@)?([A-Za-z0-9_][A-Za-z0-9_.-]*)(?::(\d+))?$/); if(!m)throw new Error(`Invalid target: ${line}`); return {host:m[2],user:m[1]||'',port:m[3]?Number(m[3]):22};});}
 document.addEventListener('click',async e=>{try{const nav=e.target.closest('[data-view]');if(nav){view(nav.dataset.view);return}const run=e.target.closest('[data-run]');if(run){await details(run.dataset.run);return}if(e.target.id==='save-nodes'){await api('/api/nodes',{nodes:parseNodes($('node-input').value)});await refresh();notice('Nodes saved.')}if(e.target.id==='edit-nodes'){$('node-input').disabled=false;$('save-nodes').hidden=false;$('edit-nodes').hidden=true;$('node-input').focus();}if(e.target.id==='upload-key'){const file=$('ssh-key').files[0];if(!file)throw new Error('Choose a private key file first.');await api('/api/ssh-key',{private_key:await file.text()});$('ssh-key').value='';notice('Private key stored on controller.')}if(e.target.id==='save-key-content'){const key=$('private-key-content').value.trim();if(!key)throw new Error('Paste a private key first.');await api('/api/ssh-key',{private_key:key+'\n'});$('private-key-content').value='';notice('Private key stored on controller.')}if(e.target.id==='compare-runs'){await compareRuns();return}if(e.target.matches('.run-compare')){if(e.target.checked)state.compare.add(e.target.dataset.compare);else state.compare.delete(e.target.dataset.compare);renderRuns();return}if(e.target.id==='save-title'){const title=$('detail-title-input').value.trim();const result=await api(`/api/runs/${state.current}`,{title});state.runs=state.runs.map(r=>r.id===state.current?result.job:r);renderRuns();$('detail-title-input').value=result.job.title;notice('Title saved.');return}if(e.target.id==='start-run'){const nodes=[...document.querySelectorAll('#node-select-list input:checked')].map(x=>x.value);if(!nodes.length)throw new Error('Select at least one target node. Configure nodes under GPU nodes if the list is empty.');if(!confirm('Start real GPU tests on the selected nodes?'))return;const result=await api('/api/runs',{title:$('run-title').value.trim(),sku:$('sku').value,level:$('level').value,network_mode:$('network').value,nodes,dry_run:false,mock:false});await refresh();await details(result.job.id)}}catch(error){notice(error.message)}});
-document.addEventListener('change',e=>{if(e.target.id==='level'||e.target.id==='sku')renderChecks();});
-(async()=>{try{state.catalog=await api('/api/checks');$('sku').innerHTML=state.catalog.skus.map(s=>`<option value="${escapeHtml(s)}" ${s==='gb300'?'selected':''}>${escapeHtml(s)}</option>`).join('');const levels=state.catalog.level_options || ['ubuntu_basic','ubuntu_extended','custom_image_basic','custom_image_extended'];$('level').innerHTML=levels.filter(l=>state.catalog.levels[l]).map(l=>`<option value="${l}" ${l==='ubuntu_extended'?'selected':''}>${l}</option>`).join('');renderChecks();renderCatalog();await refresh();$('connection-status').textContent='Connected';}catch(error){$('connection-status').textContent='Unavailable';notice(`Controller unavailable: ${error.message}`)}})();
+document.addEventListener('change',e=>{if(e.target.id==='level'||e.target.id==='sku')renderChecks();if(e.target.id==='catalog-sku')renderCatalog();});
+(async()=>{try{state.catalog=await api('/api/checks');const skuOptions=state.catalog.skus.map(s=>`<option value="${escapeHtml(s)}" ${s==='gb300'?'selected':''}>${escapeHtml(s.toUpperCase())}</option>`).join('');$('sku').innerHTML=skuOptions;$('catalog-sku').innerHTML=skuOptions;const levels=state.catalog.level_options || ['ubuntu_basic','ubuntu_extended','custom_image_basic','custom_image_extended'];$('level').innerHTML=levels.filter(l=>state.catalog.levels[l]).map(l=>`<option value="${l}" ${l==='ubuntu_extended'?'selected':''}>${l}</option>`).join('');renderChecks();renderCatalog();await refresh();$('connection-status').textContent='Connected';}catch(error){$('connection-status').textContent='Unavailable';notice(`Controller unavailable: ${error.message}`)}})();
