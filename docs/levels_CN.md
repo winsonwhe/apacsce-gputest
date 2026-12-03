@@ -1,11 +1,16 @@
 # 级别说明
 
+级别由“环境前缀 + 验证深度”组成。`extended` 在 `basic` 基础上累加检查；`custom_image_*` 先执行镜像和工具门禁，再执行对应的 Ubuntu 检查。
+
 | 级别 | 包含内容 | 用途 |
 |---|---|---|
-| `basic` | GPU Handover Doc 中的全部测试 | 基础交付验收 |
-| `standard` | basic 加跨节点、跨机架、IP ping、错缆（mis-cabling）、链路抖动（flapping）、深层 GPU 测试及相关扩展验证 | 跨主机和 fabric 验证 |
-| `extended` | Custom Image Test（自定义镜像测试） | 自定义镜像验证 |
+| `ubuntu_basic` | 完整基础矩阵：拓扑、板载健康、RDMA/NCCL、GPU 与内存、DCGM r2，以及低成本健康检查 | Ubuntu 镜像基线验证 |
+| `ubuntu_extended` | 在 `ubuntu_basic` 上增加 RDMA read/send、20 分钟 `gpu_burn`、IP/TCP/网卡、错缆和链路抖动检查；DCGM r3 | 更深入的 fabric 和主机验证 |
+| `custom_image_basic` | `image_inventory`、`tool_inventory` 镜像门禁，加 `ubuntu_basic` | 客户镜像门禁和基线验证 |
+| `custom_image_extended` | `image_inventory`、`tool_inventory` 镜像门禁，加 `ubuntu_extended` | 客户镜像门禁和扩展验证 |
 
-A10 使用 `a10_basic`、`a10_standard` 和 `a10_extended`。针对支持的无 RDMA 部署，这些配置不包含 RDMA 和多机 NCCL。存储、Lustre、对象存储和可选网络检查需要站点配置，因此不放入默认级别。
+`basic` 是 `ubuntu_basic` 的别名，`extended` 是 `ubuntu_extended` 的别名。旧的 `standard` 仅为兼容保留，新命令不要再使用。
 
-运行时长和 DCGM 诊断级别配置在 `config/base.yaml` 的 `level_settings` 和 `dcgmi.diag_levels` 下。
+A10 使用 `a10_basic`、`a10_extended`、`a10_custom_image_basic` 和 `a10_custom_image_extended`。支持的 A10 部署没有 RDMA fabric，因此这些级别省略 RDMA 和多机检查。存储、Lustre、对象存储和站点网络检查仍需按需启用。
+
+级别矩阵和参数维护在 `config/base.yaml`；设计来源为 `gputest_levels.xlsx`。

@@ -34,7 +34,7 @@ use that output when recording the hardware baseline.
 
 The exact lists are defined in `config/base.yaml` (with SKU and environment
 overlays). In the default profiles, `basic` is the host handover gate,
-`standard` adds stress, bandwidth, DCGM and RDMA, and `extended` adds placement,
+`ubuntu_extended` adds stress, bandwidth, DCGM and RDMA, and `custom_image_extended` adds placement,
 IMEX and multi-host NCCL. A10 profiles intentionally omit RDMA and multi-host
 NCCL for the supported no-RDMA deployment. Storage, frontend-network and
 object-storage checks remain opt-in through `--tests` and their configuration

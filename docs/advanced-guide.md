@@ -151,12 +151,12 @@ python3 -m gputest.cli list
 # No GPU required; fixtures complete immediately:
 python3 -m gputest.cli run --sku gb300 --level basic --mock
 # Inspect all commands without SSH, builds or workloads:
-python3 -m gputest.cli run --sku gb300 --level standard --nodes n1,n2 \
+python3 -m gputest.cli run --sku gb300 --level extended --nodes n1,n2 \
   --network-mode multiplanar --dry-run
 # Real local validation, with preinstalled tools:
 python3 -m gputest.cli run --sku gb300 --level basic
-# Real two-host standard validation:
-python3 -m gputest.cli run --sku gb300 --level standard --nodes n1,n2
+# Real two-host extended validation:
+python3 -m gputest.cli run --sku gb300 --level extended --nodes n1,n2
 ```
 
 You can select hosts by IP address or SSH hostname, repeat the option, or use a
@@ -241,7 +241,7 @@ the configured `gpu_burn.backend` (default `gpu-burn`), while
 `--tests gpu_fryer` explicitly selects Hugging Face `gpu-fryer`.
 When either burn check is selected alone without `--level`, it defaults to
 `basic` (2 minutes with the default configuration). An explicit `--level`
-overrides this; other selections default to `standard`.
+overrides this; other selections default to `extended`.
 
 The tables group checks by purpose and roughly progress from inventory and
 health checks to performance and multi-host workloads within each group. This
@@ -343,11 +343,12 @@ The short profile summary is:
 
 | Level | Purpose |
 |---|---|
-| `basic` | All tests from the GPU Handover Doc. |
-| `standard` | Basic plus cross-node, cross-rack, IP ping, mis-cabling, flapping, deep GPU tests, and related extended validation. |
-| `extended` | Custom Image Test. |
+| `ubuntu_basic` | Complete Ubuntu baseline matrix, including DCGM r2. |
+| `ubuntu_extended` | Ubuntu baseline plus deeper GPU, RDMA, network and cabling checks; DCGM r3. |
+| `custom_image_basic` | Image/tool gates followed by `ubuntu_basic`. |
+| `custom_image_extended` | Image/tool gates followed by `ubuntu_extended`. |
 
-A10 uses dedicated `a10_basic`, `a10_standard` and `a10_extended` profiles without RDMA or multi-host NCCL. Storage and object-store checks are opt-in. See [levels.md](levels.md) for the concise matrix.
+`basic` and `extended` are compatibility aliases. A10 uses matching `a10_*` levels without RDMA or multi-host NCCL. See [levels.md](levels.md) for the concise matrix.
 
 ## Network, placement and checks
 
@@ -538,9 +539,9 @@ it follows supplied manual excerpts and the
 ## Known-good baselines
 
 ```bash
-python3 -m gputest.cli run --sku gb300 --level standard --nodes n1,n2 \
+python3 -m gputest.cli run --sku gb300 --level extended --nodes n1,n2 \
   --baseline save --baseline-file baselines/site.json
-python3 -m gputest.cli run --sku gb300 --level standard --nodes n1,n2 \
+python3 -m gputest.cli run --sku gb300 --level extended --nodes n1,n2 \
   --baseline compare --baseline-file baselines/site.json
 ```
 

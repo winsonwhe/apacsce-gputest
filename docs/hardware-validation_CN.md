@@ -28,7 +28,7 @@
 
 ## Profile 覆盖范围
 
-具体列表定义在 `config/base.yaml`，并可由 SKU 和环境 overlay 覆盖。默认配置中，`basic` 是主机交接门禁，`standard` 增加压力、带宽、DCGM 和 RDMA，`extended` 再增加放置、IMEX 和多主机 NCCL。支持的无 RDMA A10 部署会在专用 profile 中省略 RDMA 和多主机 NCCL。存储、前端网络和对象存储检查需要通过 `--tests` 及对应配置块选择性启用。
+具体列表定义在 `config/base.yaml`，并可由 SKU 和环境 overlay 覆盖。默认配置中，`basic` 是主机交接门禁，`ubuntu_extended` 增加压力、带宽、DCGM 和 RDMA，`custom_image_extended` 再增加放置、IMEX 和多主机 NCCL。支持的无 RDMA A10 部署会在专用 profile 中省略 RDMA 和多主机 NCCL。存储、前端网络和对象存储检查需要通过 `--tests` 及对应配置块选择性启用。
 
 使用 `python3 -m gputest.cli list` 查看实时注册表，使用 `python3 -m gputest.cli run --dry-run` 在接触主机前检查命令。IMDS 不可用时，硬件运行应显式使用 `--network-mode single_plane` 或 `multiplanar`。
 

@@ -159,6 +159,11 @@ td strong { color: var(--ink); }
 .check-category { margin-left: auto; color: var(--muted); font-size: 11px; }
 .check-row.readonly { cursor: default; }
 .catalog-panel { overflow: hidden; }
+.catalog-group { border-top: 1px solid var(--line); }
+.catalog-group:first-child { border-top: 0; }
+.catalog-group-header { display: flex; align-items: baseline; justify-content: space-between; padding: 16px 24px 10px; background: #fafbfc; }
+.catalog-group-header h3 { margin: 0; font-size: 12px; text-transform: capitalize; letter-spacing: .02em; }
+.catalog-group-header span { color: var(--muted); font-size: 11px; }
 .catalog-row { display: grid; grid-template-columns: minmax(180px, .8fr) minmax(0, 1.5fr); gap: 24px; align-items: center; padding: 15px 24px; border-top: 1px solid #edf0f3; }
 .catalog-row strong { font-size: 12px; font-weight: 600; }
 .catalog-row small { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; }

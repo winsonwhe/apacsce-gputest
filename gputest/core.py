@@ -177,7 +177,7 @@ class RunContext:
             return future.result(), client_result
 
     def burn_duration_s(self):
-        level = self.config.get('_level', 'standard')
+        level = self.config.get('_level', 'extended')
         # Per-SKU aliases (for example h100_standard) share the base duration.
         if level.rsplit('_', 1)[-1] in {'basic', 'standard', 'extended'}:
             level = level.rsplit('_', 1)[-1]

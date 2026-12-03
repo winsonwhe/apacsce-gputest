@@ -10,7 +10,7 @@ Run a profile, preview commands, or use fixtures:
 
 ```bash
 python3 -m gputest.cli run --sku gb300 --level basic
-python3 -m gputest.cli run --sku gb300 --level standard --dry-run
+python3 -m gputest.cli run --sku gb300 --level extended --dry-run
 python3 -m gputest.cli run --sku a10 --level basic --mock
 ```
 

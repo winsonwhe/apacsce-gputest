@@ -10,7 +10,7 @@ python3 -m gputest.cli list
 
 ```bash
 python3 -m gputest.cli run --sku gb300 --level basic
-python3 -m gputest.cli run --sku gb300 --level standard --dry-run
+python3 -m gputest.cli run --sku gb300 --level extended --dry-run
 python3 -m gputest.cli run --sku a10 --level basic --mock
 ```
 

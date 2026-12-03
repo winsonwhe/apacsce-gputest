@@ -784,7 +784,7 @@ def storage(ctx: RunContext) -> Result:
 def dcgmi(ctx: RunContext) -> Result:
     """Run level-selected DCGM JSON diagnostics, retaining individual results."""
     cfg = ctx.config['dcgmi']
-    selected_level = ctx.config.get('_level', 'standard')
+    selected_level = ctx.config.get('_level', 'extended')
     level = cfg['diag_levels'].get(selected_level)
     if level is None:
         level = cfg['diag_levels'][selected_level.rsplit('_', 1)[-1]]

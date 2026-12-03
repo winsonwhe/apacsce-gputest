@@ -1,14 +1,17 @@
 # Test catalog
 
-Use `python3 -m gputest.cli list` for the live registry. The checks are grouped below by purpose.
+Use `python3 -m gputest.cli list` for the live registry. The UI **Test catalog** groups these checks by the same categories.
 
-| Group | Checks | Typical prerequisites |
+| Category | Checks | Default levels |
 |---|---|---|
-| Preflight | `network_mode`, `nvidia_smi`, `ssh_connectivity`, `fabricmanager`, `numa_topology`, `rdma_iface`, `rdma_link`, `gpu_topology`, `numa_affinity`, `kernel_xid`, `ecc_remap`, `pcie_link`, `nvlink`, `clocks_throttle`, `software_versions`, `oca_version`, `placement`, `imex` | NVIDIA tools; SSH/IMDS for selected checks; RDMA or IMEX only where applicable |
-| Burn | `gpu_burn`, `gpu_fryer` | CUDA and the selected backend |
-| Bandwidth | `nvbandwidth`, `babelstream` | CUDA, compiler/build tools and configured binaries |
-| RDMA | `gpudirect_rdma`, `rdma_perf`, `rdma_bw`, `rdma_lat`, `rdma_read`, `rdma_send`, `gdr_perf` | Active RDMA devices, perftest; multi-host for performance checks |
-| NCCL | `nccl_local_allreduce`, `nccl_local_alltoall`, `nccl_allreduce`, `nccl_alltoall` | nccl-tests; MPI/UCX and SSH for multi-host checks |
-| Diagnostics | `dcgmi`, `storage`, `nic_inventory`, `network_ping`, `tcp_bandwidth`, `lustre_client`, `filesystem_perf`, `object_storage`, `object_upload` | DCGM or site-specific paths, interfaces, services or credentials |
+| Environment and topology | `network_mode`, `placement` | All Ubuntu and custom-image levels |
+| Board checks | `nvidia_smi`, `software_versions`, `oca_version`, `numa_topology`, `numa_affinity`, `rdma_iface`, `rdma_link`, `gpu_topology`, `fabricmanager`, `imex`, `ssh_connectivity` | All Ubuntu and custom-image levels |
+| RDMA performance | `rdma_bw`, `gpudirect_rdma`, `gdr_perf`, `rdma_lat`, `rdma_read`, `rdma_send` | `rdma_read`/`rdma_send` are extended only |
+| NCCL | `nccl_local_allreduce`, `nccl_local_alltoall`, `nccl_allreduce`, `nccl_alltoall` | All Ubuntu and custom-image levels |
+| GPU and memory | `gpu_fryer`, `nvbandwidth`, `babelstream`, `dcgmi`, `gpu_burn` | `gpu_burn` is extended only |
+| Additional health | `kernel_xid`, `ecc_remap`, `pcie_link`, `nvlink`, `clocks_throttle` | All Ubuntu and custom-image levels |
+| Network | `network_ping`, `tcp_bandwidth`, `nic_inventory`, `mis_cabling`, `link_flapping` | Extended only |
+| Image gate | `image_inventory`, `tool_inventory` | Custom-image levels only |
+| Optional diagnostics | `storage`, `lustre_client`, `filesystem_perf`, `object_storage`, `object_upload` | Explicit `--tests` selection |
 
-Checks may return `SKIP` when a tool, capability, host count or site configuration is unavailable. Use `--tests` for opt-in storage, network and object-storage checks.
+Checks may return `SKIP` when a tool, capability, host count or site configuration is unavailable.

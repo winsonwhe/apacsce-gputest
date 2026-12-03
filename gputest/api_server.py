@@ -88,11 +88,12 @@ class Controller:
             item = {k: check[k] for k in ('name', 'category', 'skus', 'multi_host')}
             item['levels'] = {
                 sku: {level: config['levels'].get(f'{sku}_{level}', config['levels'].get(level, []))
-                      for level in ('basic', 'standard', 'extended')}
+                      for level in ('ubuntu_basic', 'ubuntu_extended', 'custom_image_basic', 'custom_image_extended')}
                 for sku in skus
             }
             checks.append(item)
-        return {'levels': config['levels'], 'skus': skus, 'checks': checks}
+        level_options = ['ubuntu_basic', 'ubuntu_extended', 'custom_image_basic', 'custom_image_extended']
+        return {'levels': config['levels'], 'level_options': level_options, 'skus': skus, 'checks': checks}
 
     @staticmethod
     def configured_tests(catalog, sku, level):

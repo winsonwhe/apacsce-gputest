@@ -1,13 +1,21 @@
 level_settings:
   basic:
     burn_duration_s: 120
-    description: 'About 5 min: preflight + 2 min burn'
+    description: 'Ubuntu image baseline: preflight, GPU health, bandwidth, RDMA, NCCL
+      and DCGM r2.'
+  extended:
+    burn_duration_s: 1200
+    description: 'Ubuntu image extended validation: basic plus deeper GPU, RDMA, network
+      and cabling checks; DCGM r3.'
+  custom_image_basic:
+    burn_duration_s: 120
+    description: Custom image gate plus the Ubuntu basic validation set.
+  custom_image_extended:
+    burn_duration_s: 1200
+    description: Custom image gate plus the Ubuntu extended validation set.
   standard:
     burn_duration_s: 1200
-    description: Preflight + 20 min burn + bandwidth + DCGM r2 + RDMA
-  extended:
-    burn_duration_s: 3600
-    description: 1h burn + DCGM r3 (configurable r4) + multi-host NCCL
+    description: Deprecated alias for ubuntu_extended.
 baseline:
   tolerance_pct: 20
   tolerance_pct_by_check:
@@ -283,12 +291,18 @@ babelstream:
       dot_min_gbs: 50
 dcgmi:
   diag_levels:
-    basic: 1
-    standard: 2
+    basic: 2
     extended: 3
-    a10_basic: 1
-    a10_standard: 2
+    custom_image_basic: 2
+    custom_image_extended: 3
+    standard: 3
+    ubuntu_basic: 2
+    ubuntu_extended: 3
+    a10_basic: 2
     a10_extended: 3
+    a10_standard: 3
+    a10_custom_image_basic: 2
+    a10_custom_image_extended: 3
   timeout_s: 3600
 nvbandwidth:
   build_if_missing: true
@@ -417,193 +431,373 @@ storage:
     rand_iops: null
 troubleshooting:
   default:
-  - Inspect the saved raw command output; confirm tool paths, versions, permissions and timeouts.
+  - Inspect the saved raw command output; confirm tool paths, versions, permissions
+    and timeouts.
   network_mode:
-  - 'Check IMDS rdmaFabricData.planes: 4 is multiplanar; absent/1 is single-plane. Never infer from shape name.'
-  - Compare --network-mode/config override with every target host; fix a wrong plane count before workloads.
+  - 'Check IMDS rdmaFabricData.planes: 4 is multiplanar; absent/1 is single-plane.
+    Never infer from shape name.'
+  - Compare --network-mode/config override with every target host; fix a wrong plane
+    count before workloads.
   nvidia_smi:
-  - Check driver loading, GPU enumeration, ECC state and SKU counts; inspect nvidia-smi and kernel Xid errors.
+  - Check driver loading, GPU enumeration, ECC state and SKU counts; inspect nvidia-smi
+    and kernel Xid errors.
   gpu_topology:
-  - Inspect nvidia-smi topo -m for missing GPU or NIC rows/columns; confirm PCIe enumeration and RDMA/driver installation.
+  - Inspect nvidia-smi topo -m for missing GPU or NIC rows/columns; confirm PCIe enumeration
+    and RDMA/driver installation.
   fabricmanager:
-  - Inspect systemctl status/journal for nvidia-fabricmanager and ensure its version matches the driver.
+  - Inspect systemctl status/journal for nvidia-fabricmanager and ensure its version
+    matches the driver.
   numa_topology:
-  - Inspect numactl --hardware; only nodes with CPUs and nonzero memory count. Ignore the GB300 zero-MB nodes.
+  - Inspect numactl --hardware; only nodes with CPUs and nonzero memory count. Ignore
+    the GB300 zero-MB nodes.
   rdma_iface: &id001
-  - 'Check rdma link: required devices must be ACTIVE and LINK_UP; unused DOWN/DISABLED entries are normal.'
-  - 'Multiplanar: verify vrf_r0..3 exist and each VF netdev is enslaved to the matching VRF.'
-  - 'Single-plane: check discovered devices and netdev mappings; configure counts/pins for the deployment, without assuming
-    VRF or IPv6.'
+  - 'Check rdma link: required devices must be ACTIVE and LINK_UP; unused DOWN/DISABLED
+    entries are normal.'
+  - 'Multiplanar: verify vrf_r0..3 exist and each VF netdev is enslaved to the matching
+    VRF.'
+  - 'Single-plane: check discovered devices and netdev mappings; configure counts/pins
+    for the deployment, without assuming VRF or IPv6.'
   rdma_link: *id001
   rdma_perf: &id002
-  - Check server/client raw output, the control port/firewall, device pairing, MTU/GID/address family and per-rail IP routes.
-  - 'Multiplanar: verify IPv6, GID index 3, VF/VRF binding and the configured NUMA mapping; compare all rails.'
-  - Recheck placement and traffic before changing example limits or replacing a known-good baseline.
+  - Check server/client raw output, the control port/firewall, device pairing, MTU/GID/address
+    family and per-rail IP routes.
+  - 'Multiplanar: verify IPv6, GID index 3, VF/VRF binding and the configured NUMA
+    mapping; compare all rails.'
+  - Recheck placement and traffic before changing example limits or replacing a known-good
+    baseline.
   rdma_bw: *id002
   rdma_lat: *id002
   rdma_read: *id002
   rdma_send: *id002
   gdr_perf:
-  - Check nvidia-peermem, CUDA-enabled perftest support and GPU memory selection; compare device-memory bandwidth with host-memory
-    RDMA.
+  - Check nvidia-peermem, CUDA-enabled perftest support and GPU memory selection;
+    compare device-memory bandwidth with host-memory RDMA.
   ssh_connectivity:
-  - Verify BatchMode SSH, trusted known_hosts and keys from the controller and launcher host to every peer.
+  - Verify BatchMode SSH, trusted known_hosts and keys from the controller and launcher
+    host to every peer.
   gpu_burn:
-  - Inspect numerical errors, Xid/ECC events, clocks, temperature, power caps and cooling; a throughput imbalance can indicate
-    throttling.
+  - Inspect numerical errors, Xid/ECC events, clocks, temperature, power caps and
+    cooling; a throughput imbalance can indicate throttling.
   nvbandwidth:
-  - Check the requested test names, CUDA build architecture, peer access/NVLink state and aggregate SUM units; calibrate floors
-    per SKU.
+  - Check the requested test names, CUDA build architecture, peer access/NVLink state
+    and aggregate SUM units; calibrate floors per SKU.
   babelstream:
-  - Check CUDA device selection, build architecture, memory clocks and MB/s-to-GB/s units; inspect each GPU, not just the
-    average.
+  - Check CUDA device selection, build architecture, memory clocks and MB/s-to-GB/s
+    units; inspect each GPU, not just the average.
   storage:
-  - Set storage.path to a dedicated mounted test directory; inspect df/lfs getstripe output and use an existing benchmark_file
-    for read-only fio.
+  - Set storage.path to a dedicated mounted test directory; inspect df/lfs getstripe
+    output and use an existing benchmark_file for read-only fio.
   dcgmi:
-  - Inspect each DCGM test/entity result and warning; check supported diagnostic level, permissions, idle GPUs and DCGM/driver
-    compatibility.
+  - Inspect each DCGM test/entity result and warning; check supported diagnostic level,
+    permissions, idle GPUs and DCGM/driver compatibility.
   placement:
-  - 'Unexpected GMF: keep jobs of up to 18 hosts inside one customerGpuMemoryFabric; reduce --node-count or correct inventory.'
-  - Across racks, prefer GMFs with matching customerLocalBlock; inspect IMDS or inventory when blocks differ.
+  - 'Unexpected GMF: keep jobs of up to 18 hosts inside one customerGpuMemoryFabric;
+    reduce --node-count or correct inventory.'
+  - Across racks, prefer GMFs with matching customerLocalBlock; inspect IMDS or inventory
+    when blocks differ.
   imex:
-  - Check active nvidia-imex and nodes_config.cfg on every selected host; membership must stay within one GMF/rack, never
-    across racks.
-  - Use exact inventory hostnames/IPs and include additional same-rack members in placement.inventory.
+  - Check active nvidia-imex and nodes_config.cfg on every selected host; membership
+    must stay within one GMF/rack, never across racks.
+  - Use exact inventory hostnames/IPs and include additional same-rack members in
+    placement.inventory.
   nccl_allreduce: &id003
-  - Inspect NCCL/MPI output, all ranks/GPUs, HCA discovery, plugin/UCX availability and mode-specific environment settings.
-  - Check GMF/local-block placement and per-GMF IMEX; compare largest-size in-place and out-of-place busbw with the named
-    threshold source.
+  - Inspect NCCL/MPI output, all ranks/GPUs, HCA discovery, plugin/UCX availability
+    and mode-specific environment settings.
+  - Check GMF/local-block placement and per-GMF IMEX; compare largest-size in-place
+    and out-of-place busbw with the named threshold source.
   nccl_alltoall: *id003
   baseline:
-  - Use the same SKU, network mode, scale, level and workload options; inspect regressions before recalibrating on known-good
-    hardware.
+  - Use the same SKU, network mode, scale, level and workload options; inspect regressions
+    before recalibrating on known-good hardware.
 levels:
-  basic: &id004
+  ubuntu_basic: &id004
   - network_mode
-  - nvidia_smi
-  - kernel_xid
-  - ecc_remap
-  - pcie_link
-  - nvlink
-  - clocks_throttle
-  - software_versions
-  - oca_version
-  - gpu_topology
-  - fabricmanager
-  - numa_topology
-  - numa_affinity
-  standard: &id005
-  - network_mode
-  - nvidia_smi
-  - kernel_xid
-  - ecc_remap
-  - pcie_link
-  - nvlink
-  - clocks_throttle
-  - software_versions
-  - oca_version
-  - gpu_topology
-  - fabricmanager
-  - numa_topology
-  - numa_affinity
-  - ssh_connectivity
-  - gpu_burn
-  - gpu_fryer
-  - nvbandwidth
-  - babelstream
-  - dcgmi
-  - rdma_iface
-  - gpudirect_rdma
-  - rdma_perf
-  - rdma_read
-  - rdma_send
-  - gdr_perf
-  extended: &id006
-  - network_mode
-  - nvidia_smi
-  - kernel_xid
-  - ecc_remap
-  - pcie_link
-  - nvlink
-  - clocks_throttle
-  - software_versions
-  - oca_version
-  - gpu_topology
-  - fabricmanager
-  - numa_topology
-  - numa_affinity
-  - ssh_connectivity
   - placement
+  - nvidia_smi
+  - software_versions
+  - oca_version
+  - numa_topology
+  - numa_affinity
+  - rdma_iface
+  - rdma_link
+  - gpu_topology
+  - fabricmanager
   - imex
-  - gpu_burn
-  - nvbandwidth
-  - babelstream
-  - dcgmi
+  - ssh_connectivity
+  - rdma_bw
+  - gpudirect_rdma
+  - gdr_perf
+  - rdma_lat
   - nccl_local_allreduce
   - nccl_local_alltoall
-  - rdma_iface
-  - gpudirect_rdma
-  - rdma_perf
-  - rdma_read
-  - rdma_send
-  - gdr_perf
   - nccl_allreduce
   - nccl_alltoall
-  a10_basic: *id004
-  a10_standard:
-  - network_mode
-  - nvidia_smi
-  - kernel_xid
-  - ecc_remap
-  - pcie_link
-  - clocks_throttle
-  - software_versions
-  - oca_version
-  - gpu_topology
-  - fabricmanager
-  - numa_topology
-  - numa_affinity
-  - ssh_connectivity
+  - gpu_fryer
   - nvbandwidth
   - babelstream
   - dcgmi
-  a10_extended:
-  - network_mode
-  - nvidia_smi
   - kernel_xid
   - ecc_remap
   - pcie_link
   - nvlink
   - clocks_throttle
+  ubuntu_extended: &id005
+  - network_mode
+  - placement
+  - nvidia_smi
   - software_versions
   - oca_version
-  - gpu_topology
-  - fabricmanager
   - numa_topology
   - numa_affinity
-  - gpu_burn
+  - rdma_iface
+  - rdma_link
+  - gpu_topology
+  - fabricmanager
+  - imex
+  - ssh_connectivity
+  - rdma_bw
+  - gpudirect_rdma
+  - gdr_perf
+  - rdma_lat
+  - nccl_local_allreduce
+  - nccl_local_alltoall
+  - nccl_allreduce
+  - nccl_alltoall
   - gpu_fryer
   - nvbandwidth
   - babelstream
   - dcgmi
+  - kernel_xid
+  - ecc_remap
+  - pcie_link
+  - nvlink
+  - clocks_throttle
+  - rdma_read
+  - rdma_send
+  - gpu_burn
+  - network_ping
+  - tcp_bandwidth
+  - nic_inventory
+  - mis_cabling
+  - link_flapping
+  custom_image_basic: &id007
+  - image_inventory
+  - tool_inventory
+  - network_mode
+  - placement
+  - nvidia_smi
+  - software_versions
+  - oca_version
+  - numa_topology
+  - numa_affinity
+  - rdma_iface
+  - rdma_link
+  - gpu_topology
+  - fabricmanager
+  - imex
+  - ssh_connectivity
+  - rdma_bw
+  - gpudirect_rdma
+  - gdr_perf
+  - rdma_lat
   - nccl_local_allreduce
   - nccl_local_alltoall
+  - nccl_allreduce
+  - nccl_alltoall
+  - gpu_fryer
+  - nvbandwidth
+  - babelstream
+  - dcgmi
+  - kernel_xid
+  - ecc_remap
+  - pcie_link
+  - nvlink
+  - clocks_throttle
+  custom_image_extended: &id008
+  - image_inventory
+  - tool_inventory
+  - network_mode
+  - placement
+  - nvidia_smi
+  - software_versions
+  - oca_version
+  - numa_topology
+  - numa_affinity
+  - rdma_iface
+  - rdma_link
+  - gpu_topology
+  - fabricmanager
+  - imex
+  - ssh_connectivity
+  - rdma_bw
+  - gpudirect_rdma
+  - gdr_perf
+  - rdma_lat
+  - nccl_local_allreduce
+  - nccl_local_alltoall
+  - nccl_allreduce
+  - nccl_alltoall
+  - gpu_fryer
+  - nvbandwidth
+  - babelstream
+  - dcgmi
+  - kernel_xid
+  - ecc_remap
+  - pcie_link
+  - nvlink
+  - clocks_throttle
+  - rdma_read
+  - rdma_send
+  - gpu_burn
+  - network_ping
+  - tcp_bandwidth
+  - nic_inventory
+  - mis_cabling
+  - link_flapping
+  basic: *id004
+  extended: *id005
+  standard: *id005
+  a10_basic:
+  - network_mode
+  - nvidia_smi
+  - software_versions
+  - oca_version
+  - numa_topology
+  - numa_affinity
+  - gpu_topology
+  - fabricmanager
+  - nccl_local_allreduce
+  - nccl_local_alltoall
+  - gpu_fryer
+  - nvbandwidth
+  - babelstream
+  - dcgmi
+  - kernel_xid
+  - ecc_remap
+  - pcie_link
+  - nvlink
+  - clocks_throttle
+  a10_extended: &id006
+  - network_mode
+  - nvidia_smi
+  - software_versions
+  - oca_version
+  - numa_topology
+  - numa_affinity
+  - gpu_topology
+  - fabricmanager
+  - nccl_local_allreduce
+  - nccl_local_alltoall
+  - gpu_fryer
+  - nvbandwidth
+  - babelstream
+  - dcgmi
+  - kernel_xid
+  - ecc_remap
+  - pcie_link
+  - nvlink
+  - clocks_throttle
+  - gpu_burn
+  - link_flapping
+  a10_custom_image_basic:
+  - image_inventory
+  - tool_inventory
+  - network_mode
+  - nvidia_smi
+  - software_versions
+  - oca_version
+  - numa_topology
+  - numa_affinity
+  - gpu_topology
+  - fabricmanager
+  - nccl_local_allreduce
+  - nccl_local_alltoall
+  - gpu_fryer
+  - nvbandwidth
+  - babelstream
+  - dcgmi
+  - kernel_xid
+  - ecc_remap
+  - pcie_link
+  - nvlink
+  - clocks_throttle
+  a10_custom_image_extended:
+  - image_inventory
+  - tool_inventory
+  - network_mode
+  - nvidia_smi
+  - software_versions
+  - oca_version
+  - numa_topology
+  - numa_affinity
+  - gpu_topology
+  - fabricmanager
+  - nccl_local_allreduce
+  - nccl_local_alltoall
+  - gpu_fryer
+  - nvbandwidth
+  - babelstream
+  - dcgmi
+  - kernel_xid
+  - ecc_remap
+  - pcie_link
+  - nvlink
+  - clocks_throttle
+  - gpu_burn
+  - link_flapping
+  a10_standard: *id006
   a100_basic: *id004
+  a100_extended: *id005
+  a100_custom_image_basic: *id007
+  a100_custom_image_extended: *id008
   a100_standard: *id005
-  a100_extended: *id006
   h100_basic: *id004
+  h100_extended: *id005
+  h100_custom_image_basic: *id007
+  h100_custom_image_extended: *id008
   h100_standard: *id005
-  h100_extended: *id006
   h200_basic: *id004
+  h200_extended: *id005
+  h200_custom_image_basic: *id007
+  h200_custom_image_extended: *id008
   h200_standard: *id005
-  h200_extended: *id006
   l40s_basic: *id004
+  l40s_extended: *id005
+  l40s_custom_image_basic: *id007
+  l40s_custom_image_extended: *id008
   l40s_standard: *id005
-  l40s_extended: *id006
   b200_basic: *id004
+  b200_extended: *id005
+  b200_custom_image_basic: *id007
+  b200_custom_image_extended: *id008
   b200_standard: *id005
-  b200_extended: *id006
   gb200_basic: *id004
+  gb200_extended: *id005
+  gb200_custom_image_basic: *id007
+  gb200_custom_image_extended: *id008
   gb200_standard: *id005
-  gb200_extended: *id006
+  gb300_basic: *id004
+  gb300_extended: *id005
+  gb300_custom_image_basic: *id007
+  gb300_custom_image_extended: *id008
+  gb300_standard: *id005
+image_inventory:
+  enabled: true
+  timeout_s: 30
+  minimums: {}
+tool_inventory:
+  enabled: true
+  timeout_s: 30
+  required_commands:
+  - numactl
+  - nvidia-smi
+  - dcgmi
+  - ibv_devinfo
+mis_cabling:
+  enabled: false
+  timeout_s: 30
+  interfaces: []
+link_flapping:
+  enabled: false
+  timeout_s: 30
+  interfaces: []

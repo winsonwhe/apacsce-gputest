@@ -1,11 +1,16 @@
 # Levels
 
+Levels use an environment prefix and a validation depth. `extended` adds checks to `basic`; the custom-image levels add image and tool gates before running the same Ubuntu checks.
+
 | Level | Checks included | Use |
 |---|---|---|
-| `basic` | All tests from the GPU Handover Doc | Baseline handover validation |
-| `standard` | Basic plus cross-node, cross-rack, IP ping, mis-cabling, flapping, deep GPU tests, and related extended validation | Cross-host and fabric validation |
-| `extended` | Custom Image Test | Custom image validation |
+| `ubuntu_basic` | The complete baseline matrix: topology, board health, RDMA/NCCL, GPU and memory checks, DCGM r2, and low-cost health checks | Baseline validation on the Ubuntu image |
+| `ubuntu_extended` | `ubuntu_basic` plus RDMA read/send, 20-minute `gpu_burn`, IP/TCP/network inventory, mis-cabling and link-flapping checks; DCGM r3 | Deeper fabric and host validation |
+| `custom_image_basic` | `image_inventory` and `tool_inventory`, then `ubuntu_basic` | Gate and baseline validation for a customer image |
+| `custom_image_extended` | `image_inventory` and `tool_inventory`, then `ubuntu_extended` | Gate and extended validation for a customer image |
 
-A10 uses `a10_basic`, `a10_standard` and `a10_extended`. These profiles omit RDMA and multi-host NCCL for the supported no-RDMA deployment. Storage, Lustre, object storage and optional network checks are not in a default level because they require site-specific configuration.
+`basic` is an alias for `ubuntu_basic`; `extended` is an alias for `ubuntu_extended`. The former `standard` name remains only as a compatibility alias and should not be used in new commands.
 
-Durations and diagnostic levels are configured under `level_settings` and `dcgmi.diag_levels` in `config/`.
+A10 uses `a10_basic`, `a10_extended`, `a10_custom_image_basic` and `a10_custom_image_extended`. These omit RDMA and multi-host checks because the supported A10 deployment has no RDMA fabric. Storage, Lustre, object storage and optional site-network checks remain opt-in.
+
+The level matrix and parameters are maintained in `config/base.yaml`; the source design is `gputest_levels.xlsx`.

@@ -354,3 +354,109 @@ def object_upload(ctx):
         except (ValueError, IndexError):
             issues.append('object size or elapsed time unavailable')
     return _result('object_upload', ctx, records, raw, issues, warnings)
+
+@check('image_inventory', category='image_gate')
+def image_inventory(ctx):
+    """Validate software versions required by the custom image gate.
+
+    Minimums are intentionally configuration-driven; an empty minimums map keeps
+    the inventory useful without inventing version policy for a customer image.
+    """
+    cfg = ctx.config.get('image_inventory', {})
+    if not cfg.get('enabled', True):
+        return Result('image_inventory', 'SKIP', 'image inventory disabled')
+    tools = ctx.config['tools']
+    probes = [
+        ('os_release', [tools['cat'], '/etc/os-release'], 'oca_os_release.txt'),
+        ('driver_cuda', [tools['nvidia_smi'], '--query-gpu=driver_version', '--format=csv,noheader'], 'nvidia_smi.txt'),
+        ('cuda', [tools['nvcc'], '--version'], 'version_nvcc.txt'),
+        ('ofed', [tools['ofed_info'], '-s'], 'version_ofed.txt'),
+        ('dcgm', [tools['dcgmi'], '--version'], 'version_dcgmi.txt'),
+        ('rdma', [tools['ibv_devinfo'], '--version'], 'version_nic.txt'),
+    ]
+    records, raw, missing = {}, [], []
+    for name, cmd, fixture in probes:
+        rr = ctx.run(cmd, timeout=cfg.get('timeout_s', 30), mock_fixture=fixture)
+        raw.append(f'$ {" ".join(cmd)}\n{rr.stdout}{rr.stderr}')
+        if rr.skipped:
+            continue
+        if rr.returncode:
+            missing.append(name)
+        else:
+            records[name] = rr.stdout.strip().splitlines()[0] if rr.stdout.strip() else ''
+    if ctx.dry_run:
+        return Result('image_inventory', 'SKIP', 'dry-run: previewed image inventory probes', {'probes': [p[0] for p in probes]}, _raw='\n'.join(raw))
+    status = 'WARN' if missing else 'PASS'
+    message = 'image inventory collected' if not missing else 'image inventory incomplete: ' + ', '.join(missing)
+    return Result('image_inventory', status, message, {'versions': records, 'missing': missing, 'minimums': cfg.get('minimums', {})}, _raw='\n'.join(raw))
+
+
+@check('tool_inventory', category='image_gate')
+def tool_inventory(ctx):
+    """Check that the executable set required by the image is present."""
+    cfg = ctx.config.get('tool_inventory', {})
+    if not cfg.get('enabled', True):
+        return Result('tool_inventory', 'SKIP', 'tool inventory disabled')
+    tools = ctx.config['tools']
+    required = cfg.get('required_commands', [])
+    raw, missing, found = [], [], []
+    fixture_by_tool = {'numactl': 'numactl_b300.txt', 'nvidia-smi': 'nvidia_smi.txt', 'dcgmi': 'version_dcgmi.txt', 'ibv_devinfo': 'version_nic.txt'}
+    for name in required:
+        command = tools.get(name.replace('-', '_'), name)
+        rr = ctx.run([command, '--version'], timeout=cfg.get('timeout_s', 30), mock_fixture=fixture_by_tool.get(name, 'empty.txt'))
+        raw.append(f'$ {command} --version\n{rr.stdout}{rr.stderr}')
+        if rr.skipped:
+            continue
+        if rr.returncode:
+            missing.append(name)
+        else:
+            found.append(name)
+    if ctx.dry_run:
+        return Result('tool_inventory', 'SKIP', 'dry-run: previewed required tool checks', {'required': required}, _raw='\n'.join(raw))
+    status = 'FAIL' if missing else 'PASS'
+    return Result('tool_inventory', status, ('missing required tools: ' + ', '.join(missing)) if missing else 'required tools available', {'required': required, 'found': found, 'missing': missing}, _raw='\n'.join(raw))
+
+
+@check('mis_cabling', category='network', requires_multi_host=True)
+def mis_cabling(ctx):
+    """Compare configured LLDP peers when a customer supplies rail expectations."""
+    cfg = ctx.config.get('mis_cabling', {})
+    interfaces = cfg.get('interfaces', [])
+    if not cfg.get('enabled') or not interfaces:
+        return Result('mis_cabling', 'SKIP', 'configure mis_cabling interfaces and expected peers')
+    raw, issues = [], []
+    for item in interfaces:
+        dev = item['name']
+        rr = ctx.run([ctx.config['tools']['lldpcli'], '-f', 'keyvalue', 'show', 'neighbors', 'ports', dev, 'details'], timeout=cfg.get('timeout_s', 30), mock_fixture='lldp.txt')
+        raw.append(rr.stdout + rr.stderr)
+        if rr.returncode:
+            issues.append(f'{dev}: LLDP query failed')
+            continue
+        peer = parsers.parse_lldp_peer(rr.stdout)
+        if item.get('peer_port') and item['peer_port'] not in peer['peer_port']:
+            issues.append(f'{dev}: unexpected LLDP peer port')
+    if ctx.dry_run:
+        return Result('mis_cabling', 'SKIP', 'dry-run: previewed LLDP checks', _raw='\n'.join(raw))
+    return Result('mis_cabling', 'FAIL' if issues else 'PASS', '; '.join(issues) or 'configured rail peers match LLDP', {'interfaces': interfaces}, _raw='\n'.join(raw))
+
+
+@check('link_flapping', category='network')
+def link_flapping(ctx):
+    """Capture link/carrier state and kernel messages around a workload window."""
+    cfg = ctx.config.get('link_flapping', {})
+    interfaces = cfg.get('interfaces', [])
+    if not cfg.get('enabled') or not interfaces:
+        return Result('link_flapping', 'SKIP', 'configure link_flapping interfaces')
+    raw, issues = [], []
+    for dev in interfaces:
+        rr = ctx.run([ctx.config['tools']['ethtool'], dev], timeout=cfg.get('timeout_s', 30), mock_fixture='ethtool.txt')
+        raw.append(rr.stdout + rr.stderr)
+        if rr.returncode:
+            issues.append(f'{dev}: link state query failed')
+        elif 'Link detected: no' in rr.stdout:
+            issues.append(f'{dev}: link down')
+    journal = ctx.run([ctx.config['tools']['journalctl'], '-k', '-n', '100', '--no-pager'], timeout=cfg.get('timeout_s', 30), mock_fixture='kernel_log.txt')
+    raw.append(journal.stdout + journal.stderr)
+    if ctx.dry_run:
+        return Result('link_flapping', 'SKIP', 'dry-run: previewed link and kernel log checks', _raw='\n'.join(raw))
+    return Result('link_flapping', 'FAIL' if issues else 'PASS', '; '.join(issues) or 'link state and kernel log checks completed', {'interfaces': interfaces}, _raw='\n'.join(raw))

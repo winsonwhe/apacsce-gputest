@@ -101,12 +101,12 @@ python3 -m gputest.cli list
 # 无需 GPU；使用样例数据：
 python3 -m gputest.cli run --sku gb300 --level basic --mock
 # 预览命令，不执行 SSH、构建或负载：
-python3 -m gputest.cli run --sku gb300 --level standard --nodes n1,n2 \
+python3 -m gputest.cli run --sku gb300 --level extended --nodes n1,n2 \
   --network-mode multiplanar --dry-run
 # 使用已安装工具进行本地实际验证：
 python3 -m gputest.cli run --sku gb300 --level basic
 # 双主机标准验证：
-python3 -m gputest.cli run --sku gb300 --level standard --nodes n1,n2
+python3 -m gputest.cli run --sku gb300 --level extended --nodes n1,n2
 ```
 
 可以使用 IP 地址或 SSH 主机名指定节点，重复使用 `--node`、使用逗号分隔的 `--nodes`，或者通过主机文件指定：
@@ -158,7 +158,7 @@ python3 -m gputest.cli setup-ssh \
 使用 `python3 -m gputest.cli run --sku <sku> --tests <check>` 运行单项检查；多主机检查加上 `--nodes n1,n2`，使用 `--dry-run` 预览。运行 `python3 -m gputest.cli list` 查看当前注册列表。下表按用途组织，实际执行顺序由配置组合或 `--tests` 决定；类别保留 CLI 中的名称。
 burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backend` 配置的后端
 （默认是 `gpu-burn`），`--tests gpu_fryer` 会直接选择 Hugging Face 的 `gpu-fryer`。
-单独选择这两个测试之一且未指定 `--level` 时，默认使用 `basic`（默认配置下为 2 分钟）；显式指定的 `--level` 优先，其他测试选择仍默认为 `standard`。
+单独选择这两个测试之一且未指定 `--level` 时，默认使用 `basic`（默认配置下为 2 分钟）；显式指定的 `--level` 优先，其他测试选择仍默认为 `extended`。
 
 ### 系统验证
 
@@ -229,11 +229,12 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 
 | 级别 | 用途 |
 |---|---|
-| `basic` | GPU Handover Doc 中的全部测试。 |
-| `standard` | basic 加跨节点、跨机架、IP ping、错缆（mis-cabling）、链路抖动（flapping）、深层 GPU 测试及相关扩展验证。 |
-| `extended` | Custom Image Test（自定义镜像测试）。 |
+| `ubuntu_basic` | 完整 Ubuntu 基线矩阵，包括 DCGM r2。 |
+| `ubuntu_extended` | Ubuntu 基线加深层 GPU、RDMA、网络和错缆检查；DCGM r3。 |
+| `custom_image_basic` | 镜像/工具门禁后执行 `ubuntu_basic`。 |
+| `custom_image_extended` | 镜像/工具门禁后执行 `ubuntu_extended`。 |
 
-A10 使用专用的 `a10_basic`、`a10_standard` 和 `a10_extended`，默认不包含 RDMA 和多机 NCCL。存储和对象存储检查按需选择。详见[级别说明](levels_CN.md)。
+`basic` 和 `extended` 是兼容别名。A10 使用对应的 `a10_*` 级别，不包含 RDMA 和多机 NCCL。详见[级别说明](levels_CN.md)。
 
 ## 网络、位置和检查行为
 
@@ -297,9 +298,9 @@ python3 -m gputest.cli report results/run-YYYYMMDD-HHMMSS
 ## 已知良好基线
 
 ```bash
-python3 -m gputest.cli run --sku gb300 --level standard --nodes n1,n2 \
+python3 -m gputest.cli run --sku gb300 --level extended --nodes n1,n2 \
   --baseline save --baseline-file baselines/site.json
-python3 -m gputest.cli run --sku gb300 --level standard --nodes n1,n2 \
+python3 -m gputest.cli run --sku gb300 --level extended --nodes n1,n2 \
   --baseline compare --baseline-file baselines/site.json
 ```
 
