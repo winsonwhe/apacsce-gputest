@@ -121,6 +121,36 @@ class Controller:
             job['status'] = 'interrupted'
         return job
 
+    def progress(self, job_id, tail_lines=20):
+        """Return lightweight progress telemetry while a run is executing."""
+        directory = self.job_dir(job_id)
+        job = self.job(job_id)
+        if not job:
+            return None
+        log_path = directory / 'run.log'
+        log_size = 0
+        last_output_at = None
+        tail = []
+        try:
+            stat = log_path.stat()
+            log_size = stat.st_size
+            last_output_at = stat.st_mtime
+            with log_path.open(errors='replace') as stream:
+                tail = stream.readlines()[-tail_lines:]
+        except OSError:
+            pass
+        started_at = job.get('started_at', job.get('created_at'))
+        now = time.time()
+        return {
+            'job': job,
+            'elapsed_seconds': max(0, now - started_at) if started_at else None,
+            'log_bytes': log_size,
+            'last_output_at': last_output_at,
+            'last_lines': [line.rstrip('\n') for line in tail],
+            'active': job_id in self.active,
+            'check_progress': read_json(directory / 'output' / 'progress.json', None),
+        }
+
     def start_run(self, data):
         catalog = self.catalog()
         sku, level = data.get('sku'), data.get('level')
@@ -208,6 +238,7 @@ class Controller:
 
     def _execute(self, directory, job, cmd):
         job['status'] = 'running'
+        job['started_at'] = time.time()
         self.write_json(directory / 'job.json', job)
         try:
             with (directory / 'run.log').open('w') as log:
@@ -286,6 +317,8 @@ def make_handler(controller):
                     elif len(parts) == 4:
                         self.send_data({'job': job, 'result': read_json(directory / 'output' / 'results.json', None),
                                         'log': (directory / 'run.log').read_text(errors='replace') if (directory / 'run.log').exists() else ''})
+                    elif len(parts) == 5 and parts[4] == 'progress':
+                        self.send_data(controller.progress(parts[3]))
                     elif len(parts) == 5 and parts[4] == 'markdown':
                         report = directory / 'output' / 'results.md'
                         self.send_data(report.read_bytes(), 'text/plain; charset=utf-8') if report.exists() else self.send_data({'error': 'report not available'}, status=404)

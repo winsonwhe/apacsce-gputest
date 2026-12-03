@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import datetime
+import json
 import os
 import shlex
 import subprocess
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -42,6 +44,7 @@ class Result:
     _raw: str = field(default="", repr=False)
     thresholds: list[dict] = field(default_factory=list)
     hints: list[str] = field(default_factory=list)
+    duration_s: float = 0.0
 
     def __post_init__(self):
         if self.status not in VALID_STATUSES:
@@ -113,6 +116,7 @@ class RunContext:
     node_count: int | None = None
     target_node: str | None = None
     results_dir: Path = field(default_factory=lambda: Path("results/current"))
+    progress_file: Path | None = None
 
     def ssh_target(self, node: str | None) -> str | None:
         user = self.ssh_users.get(node)
@@ -404,15 +408,38 @@ def run_checks(
     registry = {c["name"]: c for c in _REGISTRY}
     results = []
 
+    def write_progress(current=None):
+        if not ctx.progress_file:
+            return
+        payload = {
+            'total': len(checks),
+            'completed': len(results),
+            'current': current,
+            'checks': [{'name': r.name, 'status': r.status, 'duration_s': r.duration_s}
+                       for r in results],
+        }
+        ctx.progress_file.parent.mkdir(parents=True, exist_ok=True)
+        temporary = ctx.progress_file.with_suffix('.tmp')
+        temporary.write_text(json.dumps(payload, indent=2) + '\n')
+        temporary.replace(ctx.progress_file)
+
+    write_progress()
+
     for name in checks:
+        check_started = time.monotonic()
+        write_progress(name)
         entry = registry.get(name)
         if not entry:
             results.append(Result(name=name, status="FAIL", message="check not found in registry"))
+            results[-1].duration_s = time.monotonic() - check_started
+            write_progress()
             continue
 
         if name in ctx.sku_config().get('disabled_checks', []):
             results.append(Result(name=name, status='SKIP',
                                   message=f'disabled in skus.{ctx.sku}.disabled_checks'))
+            results[-1].duration_s = time.monotonic() - check_started
+            write_progress()
             continue
 
         # SKU filter
@@ -421,6 +448,8 @@ def run_checks(
                 name=name, status="SKIP",
                 message=f"not applicable to SKU {ctx.sku!r}",
             ))
+            results[-1].duration_s = time.monotonic() - check_started
+            write_progress()
             continue
 
         # Multi-host filter
@@ -429,11 +458,15 @@ def run_checks(
                 name=name, status="SKIP",
                 message="requires >=2 hosts (pass --nodes host1,host2,...)",
             ))
+            results[-1].duration_s = time.monotonic() - check_started
+            write_progress()
             continue
 
         if entry['category'] != 'preflight' and any(
                 r.name == 'network_mode' and r.status == 'FAIL' for r in results):
             results.append(Result(name, 'SKIP', 'blocked by failed network_mode preflight'))
+            results[-1].duration_s = time.monotonic() - check_started
+            write_progress()
             continue
         try:
             # Workloads/preflights run on every requested host. Coordinating checks
@@ -443,7 +476,7 @@ def run_checks(
                 def run_host(item, check_name=name):
                     index, node = item
                     child = replace(ctx, nodes=[], target_node=node, baseline=None,
-                                    results_dir=ctx.results_dir / f'host-{index}')
+                                    results_dir=ctx.results_dir / f'host-{index}', progress_file=None)
                     return run_checks([check_name], child)[0]
 
                 if ctx.dry_run:
@@ -471,12 +504,15 @@ def run_checks(
         except (RuntimeError, ValueError, OSError, KeyError, TypeError) as exc:
             result = Result(name=name, status="FAIL", message=f"exception: {exc}")
 
+        result.duration_s = time.monotonic() - check_started
+
         if result._raw and not ctx.dry_run:
             ctx.results_dir.mkdir(parents=True, exist_ok=True)
             path = ctx.results_dir / f"{name}.txt"
             path.write_text(result._raw)
             result.raw_output_file = str(path.resolve())
         results.append(result)
+        write_progress()
 
     for result in results:
         if not result.thresholds:

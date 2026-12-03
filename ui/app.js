@@ -1,5 +1,5 @@
 'use strict';
-const state = {nodes: [], runs: [], catalog: null, catalogChecksByName: null, catalogRenderedSku: null, current: null, timer: null, compare: new Set()};
+const state = {nodes: [], runs: [], catalog: null, catalogChecksByName: null, catalogRenderedSku: null, current: null, timer: null, compare: new Set(), titleEditing: false, titleOriginal: ''};
 const $ = id => document.getElementById(id);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const catalogDetails = [
@@ -160,15 +160,56 @@ function renderResults(checks, jobStatus) {
   });
   const description = groups.map(group => `${group.label}: ${group.count}`).join(', ');
   $('result-summary').innerHTML = `<div class="result-overview"><div class="result-chart" role="img" aria-label="${escapeHtml(`Check results: ${description}`)}" style="background:conic-gradient(${segments.join(',')})"><div class="result-chart-center"><strong>${checks.length}</strong><span>checks</span></div></div><div class="result-breakdown"><div><h3>Check results</h3><p>Results by check status</p></div><div class="result-counts">${groups.map(group => `<div class="result-count"><span class="result-swatch" style="background:${group.color}"></span><span>${group.label}</span><strong>${group.count}</strong></div>`).join('')}</div></div></div><h3 class="result-list-title">Check details <span>${checks.length}</span></h3>`;
-  $('result-checks').innerHTML=checks.map(c=>`<details class="result-check"><summary><span class="status-pill ${escapeHtml(String(c.status || '').toLowerCase())}">${escapeHtml(c.status)}</span> ${escapeHtml(c.name)} — ${escapeHtml(c.message)}</summary><pre>${escapeHtml(JSON.stringify({metrics:c.metrics,thresholds:c.thresholds,hints:c.hints},null,2))}</pre>${c.raw_output_file?`<a class="text-button" target="_blank" rel="noopener" href="/api/runs/${idForRaw()}/raw?file=${encodeURIComponent(c.raw_output_file)}">Open raw command and output →</a>`:''}</details>`).join('');
+  $('result-checks').innerHTML=checks.map(c=>`<details class="result-check"><summary><span class="status-pill ${escapeHtml(String(c.status || '').toLowerCase())}">${escapeHtml(c.status)}</span> ${escapeHtml(c.name)} <small>${Number(c.duration_s || 0).toFixed(1)}s</small> — ${escapeHtml(c.message)}</summary><pre>${escapeHtml(JSON.stringify({metrics:c.metrics,thresholds:c.thresholds,hints:c.hints},null,2))}</pre>${c.raw_output_file?`<a class="text-button" target="_blank" rel="noopener" href="/api/runs/${idForRaw()}/raw?file=${encodeURIComponent(c.raw_output_file)}">Open raw command and output →</a>`:''}</details>`).join('');
 }
 function idForRaw() { return encodeURIComponent(state.current); }
+function renderProgress(progress, jobStatus) {
+  const data = progress.check_progress;
+  if (!data) { $('run-progress').innerHTML = ''; return; }
+  const total = Number(data.total || 0), completed = Number(data.completed || 0);
+  const percent = total ? Math.round(completed / total * 100) : 0;
+  const current = data.current ? ` · running ${escapeHtml(data.current)}` : '';
+  const rows = (data.checks || []).map(c => `<span class="progress-check"><span class="status-pill ${escapeHtml(String(c.status).toLowerCase())}">${escapeHtml(c.status)}</span> ${escapeHtml(c.name)} <small>${Number(c.duration_s || 0).toFixed(1)}s</small></span>`).join('');
+  $('run-progress').innerHTML = `<div class="progress-heading"><strong>Test progress</strong><span>${completed}/${total} · ${percent}%${current}</span></div><div class="progress-track"><div class="progress-fill" style="width:${percent}%"></div></div><div class="progress-checks">${rows}</div>`;
+}
+function setTitleDisplay(title){ $('detail-title-display').textContent=title; $('detail-title-input').value=title; }
+function beginTitleEdit(){
+  if (state.titleEditing) return;
+  state.titleOriginal = $('detail-title-display').textContent;
+  state.titleEditing = true;
+  $('detail-title-display').hidden = true;
+  $('detail-title-input').hidden = false;
+  $('detail-title-input').focus();
+  $('detail-title-input').select();
+}
+async function saveTitle(){
+  if (!state.titleEditing) return;
+  const input = $('detail-title-input');
+  const title = input.value.trim();
+  if (!title) { input.value = state.titleOriginal; cancelTitleEdit(); return; }
+  const result = await api(`/api/runs/${state.current}`, {title});
+  state.runs = state.runs.map(r => r.id === state.current ? result.job : r);
+  setTitleDisplay(result.job.title);
+  state.titleEditing = false;
+  $('detail-title-input').hidden = true;
+  $('detail-title-display').hidden = false;
+  renderRuns();
+  notice('Title saved.');
+}
+function cancelTitleEdit(){
+  setTitleDisplay(state.titleOriginal);
+  state.titleEditing = false;
+  $('detail-title-input').hidden = true;
+  $('detail-title-display').hidden = false;
+}
 async function details(id){
-  state.current=id; const data=await api(`/api/runs/${id}`); const job=data.job; view('history'); $('run-detail').hidden=false; $('detail-title-input').value=job.title || `Run ${id.slice(0,12)}`; $('detail-status').textContent=`${job.status} · ${job.sku} / ${job.level}`; $('run-log').textContent=data.log || 'Waiting for output…'; $('report-link').href=`/api/runs/${id}/markdown`; $('report-link').hidden=!data.result;
+  const editing = state.titleEditing && state.current === id;
+  state.current=id; const [data, progress]=await Promise.all([api(`/api/runs/${id}`), api(`/api/runs/${id}/progress`)]); const job=data.job; view('history'); $('run-detail').hidden=false; if (!editing) { setTitleDisplay(job.title || `Run ${id.slice(0,12)}`); $('detail-title-input').hidden=true; $('detail-title-display').hidden=false; } $('detail-status').textContent=`${job.status} · ${job.sku} / ${job.level}`; $('progress-status').textContent = progress.last_output_at ? `Elapsed ${Math.floor(progress.elapsed_seconds || 0)}s · ${progress.log_bytes} log bytes · last output ${new Date(progress.last_output_at * 1000).toLocaleTimeString()}` : `Elapsed ${Math.floor(progress.elapsed_seconds || 0)}s · waiting for output`; renderProgress(progress, job.status); $('run-log').textContent=data.log || 'Waiting for output…'; $('report-link').href=`/api/runs/${id}/markdown`; $('report-link').hidden=!data.result;
   renderResults(data.result?.checks || [], job.status);
   clearTimeout(state.timer); if(['created','running'].includes(job.status)) state.timer=setTimeout(()=>details(id).catch(e=>notice(e.message)),2000);
 }
 function parseNodes(text){return text.split(/\n/).map(x=>x.trim()).filter(Boolean).map(line=>{const m=line.match(/^(?:([A-Za-z0-9_][A-Za-z0-9_.-]*)@)?([A-Za-z0-9_][A-Za-z0-9_.-]*)(?::(\d+))?$/); if(!m)throw new Error(`Invalid target: ${line}`); return {host:m[2],user:m[1]||'',port:m[3]?Number(m[3]):22};});}
-document.addEventListener('click',async e=>{try{const nav=e.target.closest('[data-view]');if(nav){view(nav.dataset.view);return}const run=e.target.closest('[data-run]');if(run){await details(run.dataset.run);return}if(e.target.id==='save-nodes'){await api('/api/nodes',{nodes:parseNodes($('node-input').value)});await refresh();notice('Nodes saved.')}if(e.target.id==='edit-nodes'){$('node-input').disabled=false;$('save-nodes').hidden=false;$('edit-nodes').hidden=true;$('node-input').focus();}if(e.target.id==='upload-key'){const file=$('ssh-key').files[0];if(!file)throw new Error('Choose a private key file first.');await api('/api/ssh-key',{private_key:await file.text()});$('ssh-key').value='';notice('Private key stored on controller.')}if(e.target.id==='save-key-content'){const key=$('private-key-content').value.trim();if(!key)throw new Error('Paste a private key first.');await api('/api/ssh-key',{private_key:key+'\n'});$('private-key-content').value='';notice('Private key stored on controller.')}if(e.target.id==='compare-runs'){await compareRuns();return}if(e.target.matches('.run-compare')){if(e.target.checked)state.compare.add(e.target.dataset.compare);else state.compare.delete(e.target.dataset.compare);renderRuns();return}if(e.target.id==='save-title'){const title=$('detail-title-input').value.trim();const result=await api(`/api/runs/${state.current}`,{title});state.runs=state.runs.map(r=>r.id===state.current?result.job:r);renderRuns();$('detail-title-input').value=result.job.title;notice('Title saved.');return}if(e.target.id==='start-run'){const nodes=[...document.querySelectorAll('#node-select-list input:checked')].map(x=>x.value);if(!nodes.length)throw new Error('Select at least one target node. Configure nodes under GPU nodes if the list is empty.');if(!confirm('Start real GPU tests on the selected nodes?'))return;const result=await api('/api/runs',{title:$('run-title').value.trim(),sku:$('sku').value,level:$('level').value,network_mode:$('network').value,nodes,dry_run:false,mock:false});await refresh();await details(result.job.id)}}catch(error){notice(error.message)}});
+document.addEventListener('click',async e=>{try{if(state.titleEditing && !e.target.closest('#detail-title-input') && !e.target.closest('#detail-title-display')) await saveTitle();const nav=e.target.closest('[data-view]');if(nav){view(nav.dataset.view);return}const run=e.target.closest('[data-run]');if(run){await details(run.dataset.run);return}if(e.target.id==='detail-title-display'){beginTitleEdit();return}if(e.target.id==='save-nodes'){await api('/api/nodes',{nodes:parseNodes($('node-input').value)});await refresh();notice('Nodes saved.')}if(e.target.id==='edit-nodes'){$('node-input').disabled=false;$('save-nodes').hidden=false;$('edit-nodes').hidden=true;$('node-input').focus();}if(e.target.id==='upload-key'){const file=$('ssh-key').files[0];if(!file)throw new Error('Choose a private key file first.');await api('/api/ssh-key',{private_key:await file.text()});$('ssh-key').value='';notice('Private key stored on controller.')}if(e.target.id==='save-key-content'){const key=$('private-key-content').value.trim();if(!key)throw new Error('Paste a private key first.');await api('/api/ssh-key',{private_key:key+'\n'});$('private-key-content').value='';notice('Private key stored on controller.')}if(e.target.id==='compare-runs'){await compareRuns();return}if(e.target.matches('.run-compare')){if(e.target.checked)state.compare.add(e.target.dataset.compare);else state.compare.delete(e.target.dataset.compare);renderRuns();return}if(e.target.id==='start-run'){const nodes=[...document.querySelectorAll('#node-select-list input:checked')].map(x=>x.value);if(!nodes.length)throw new Error('Select at least one target node. Configure nodes under GPU nodes if the list is empty.');if(!confirm('Start real GPU tests on the selected nodes?'))return;const result=await api('/api/runs',{title:$('run-title').value.trim(),sku:$('sku').value,level:$('level').value,network_mode:$('network').value,nodes,dry_run:false,mock:false});await refresh();await details(result.job.id)}}catch(error){notice(error.message)}});
+document.addEventListener('keydown',async e=>{if(e.target.id!=='detail-title-input')return;try{if(e.key==='Enter'){e.preventDefault();await saveTitle();}else if(e.key==='Escape'){e.preventDefault();cancelTitleEdit();}}catch(error){notice(error.message)}});
 document.addEventListener('change',e=>{if(e.target.id==='level'||e.target.id==='sku')renderChecks();if(e.target.id==='catalog-sku')renderCatalog();});
 (async()=>{try{state.catalog=await api('/api/checks');const skuOptions=state.catalog.skus.map(s=>`<option value="${escapeHtml(s)}" ${s==='gb300'?'selected':''}>${escapeHtml(s.toUpperCase())}</option>`).join('');$('sku').innerHTML=skuOptions;$('catalog-sku').innerHTML=skuOptions;const levels=state.catalog.level_options || ['ubuntu_basic','ubuntu_extended','custom_image_basic','custom_image_extended'];$('level').innerHTML=levels.filter(l=>state.catalog.levels[l]).map(l=>`<option value="${l}" ${l==='ubuntu_extended'?'selected':''}>${l}</option>`).join('');renderChecks();renderCatalog();await refresh();$('connection-status').textContent='Connected';}catch(error){$('connection-status').textContent='Unavailable';notice(`Controller unavailable: ${error.message}`)}})();

@@ -218,8 +218,17 @@ td strong { color: var(--ink); }
 .detail-panel summary { cursor: pointer; color: var(--ink-soft); font-size: 12px; }
 .detail-panel pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--navy); color: #d1dfec; border-radius: 8px; padding: 16px; font-size: 11px; max-height: 450px; overflow: auto; }
 .result-summary { padding: 0 24px 12px; font-weight: 600; color: var(--ink-soft); font-size: 12px; }
+.run-progress { margin: 0 24px 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: #fbfcfd; }
+.progress-heading { display: flex; justify-content: space-between; gap: 12px; color: var(--ink-soft); font-size: 12px; }
+.progress-heading span { color: var(--muted); font-weight: 500; }
+.progress-track { height: 8px; margin: 10px 0; overflow: hidden; border-radius: 99px; background: #e8edf2; }
+.progress-fill { height: 100%; border-radius: inherit; background: var(--blue); transition: width 180ms ease; }
+.progress-checks { display: flex; flex-wrap: wrap; gap: 7px 12px; }
+.progress-check { color: var(--ink-soft); font-size: 11px; }
+.progress-check small { color: var(--muted); margin-left: 4px; }
 .result-check { padding: 12px 0; border-top: 1px solid var(--line); }
 .result-check .status-pill { margin-right: 8px; }
+.result-check summary small { color: var(--muted); font-weight: 500; margin-left: 4px; }
 .toast { position: fixed; right: 24px; bottom: 24px; background: var(--navy); color: #fff; padding: 13px 16px; border-radius: 8px; box-shadow: 0 8px 25px rgba(0,0,0,.18); font-size: 12px; opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity 160ms ease, transform 160ms ease; }
 .toast.show { opacity: 1; transform: translateY(0); }
 
@@ -273,9 +282,10 @@ td strong { color: var(--ink); }
 
 .history-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 24px; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line); }
 .history-toolbar .button:disabled { opacity: .45; cursor: not-allowed; }
+.detail-title { border: 0; background: transparent; color: var(--ink); font-size: 16px; font-weight: 600; padding: 0; cursor: text; text-align: left; }
+.detail-title:hover { color: var(--blue); }
 .title-input { width: min(460px, 100%); border: 1px solid var(--line-strong); border-radius: 6px; padding: 7px 9px; color: var(--ink); font-size: 16px; font-weight: 600; }
 .title-input:focus { outline: 3px solid rgba(34,104,213,.18); border-color: var(--blue); }
-#save-title { margin-left: 8px; vertical-align: 2px; }
 .compare-panel { margin-top: 20px; overflow: hidden; }
 .compare-panel table { min-width: 680px; }
 .compare-message { display: block; margin-top: 5px; color: var(--muted); white-space: normal; max-width: 240px; }

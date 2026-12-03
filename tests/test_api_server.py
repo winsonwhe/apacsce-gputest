@@ -46,6 +46,22 @@ def test_dry_run_creates_persistent_reports_and_uses_configured_ssh(tmp_path):
     assert Controller(tmp_path).jobs()[0]['id'] == job['id']
 
 
+def test_progress_reports_log_tail_and_elapsed_time(tmp_path):
+    controller = Controller(tmp_path)
+    controller.save_nodes([{'host': 'gpu-1'}])
+    job = controller.start_run({'sku': 'gb300', 'level': 'basic', 'nodes': ['gpu-1'],
+                                'tests': ['nvidia_smi'], 'dry_run': True})
+    deadline = time.monotonic() + 20
+    while job['id'] in controller.active and time.monotonic() < deadline:
+        time.sleep(0.05)
+    progress = controller.progress(job['id'])
+    assert progress['job']['status'] == 'completed'
+    assert progress['elapsed_seconds'] >= 0
+    assert progress['log_bytes'] > 0
+    assert any('dry-run' in line for line in progress['last_lines'])
+    assert progress['active'] is False
+
+
 def test_run_requires_registered_checks_and_configured_nodes(tmp_path):
     controller = Controller(tmp_path)
     controller.save_nodes([{'host': 'gpu-1'}])

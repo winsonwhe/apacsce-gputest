@@ -171,6 +171,7 @@ def cmd_run(args, config: dict) -> None:
         baseline_file=Path(getattr(args, "baseline_file", "baseline.json")),
         node_count=getattr(args, "node_count", None),
         results_dir=results_dir,
+        progress_file=results_dir / "progress.json",
     )
 
     detection_error = None

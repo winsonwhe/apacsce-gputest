@@ -18,4 +18,14 @@ Use **GPU nodes** to save SSH targets and optionally upload or paste a dedicated
 
 Use **New test run** to select the SKU, configured level, individual checks and targets. Runs from the UI always use real execution on the selected nodes. Jobs, logs, configuration snapshots and reports are retained under `results/controller/`; pass `--state-dir` to change that location. A browser can reopen an existing run while the controller is running. If the controller exits during a run, the job is reported as interrupted after restart; the child process may continue and must be checked separately.
 
+While a run is active, open its detail page to see the live log and progress telemetry. The controller also exposes the same data as JSON:
+
+```sh
+curl -s http://127.0.0.1:8080/api/runs
+curl -s http://127.0.0.1:8080/api/runs/<run-id>/progress
+curl -s http://127.0.0.1:8080/api/runs/<run-id>
+```
+
+The progress response includes `job.status`, `elapsed_seconds`, `log_bytes`, `last_output_at`, `last_lines`, and whether the controller still has the job active. If elapsed time keeps increasing while `last_output_at` is unchanged, inspect the last lines and raw command output; a long-running GPU or SSH command may simply be producing no output.
+
 Hardware discovery, connection testing, remote installation/update, run cancellation and a live Markdown renderer are not yet implemented. Reports are available as plain Markdown and raw command output. The current `install.sh` is interactive and manages SSH and multiple nodes itself; it must be adapted before it can safely run as a web job.
