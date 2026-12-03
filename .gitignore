@@ -8,4 +8,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 results/
-tools/
+# The repository ships modular configuration fragments. Keep benchmark source
+# directories ignored while including the runtime defaults used by the loader.
+!config/tools/
+!config/tools/**

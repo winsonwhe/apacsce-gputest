@@ -171,7 +171,10 @@ class Controller:
         ssh_wrapper.write_text('#!/bin/sh\nexec ssh -F ' + shlex.quote(str(ssh_config)) + ' "$@"\n')
         ssh_wrapper.chmod(0o700)
         config = load_config(ROOT / 'config', sku=sku)
-        config['tools']['ssh'] = str(ssh_wrapper)
+        tools = config.get('tools')
+        if not isinstance(tools, dict):
+            raise ValueError('configuration is missing tools; deploy config/tools/default.yaml')
+        tools['ssh'] = str(ssh_wrapper)
         # The CLI accepts modular directories only. Store a job-local snapshot
         # with the merged base and selected SKU fragment.
         config_path = directory / 'config'

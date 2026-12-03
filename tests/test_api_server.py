@@ -3,6 +3,7 @@ import time
 
 import pytest
 
+import gputest.api_server as api_server
 from gputest.api_server import Controller
 
 
@@ -59,3 +60,17 @@ def test_run_requires_registered_checks_and_configured_nodes(tmp_path):
         controller.start_run({**data, 'nodes': ['gpu-1', 'gpu-1']})
     with pytest.raises(ValueError):
         controller.job_dir('../nodes.json')
+
+
+def test_run_reports_missing_tools_configuration(tmp_path, monkeypatch):
+    controller = Controller(tmp_path)
+    controller.save_nodes([{'host': 'gpu-1'}])
+    monkeypatch.setattr(controller, 'catalog', lambda: {
+        'skus': ['gb300'], 'levels': {'basic': ['nvidia_smi']},
+        'checks': [{'name': 'nvidia_smi'}],
+    })
+    monkeypatch.setattr(api_server, 'load_config', lambda *args, **kwargs: {
+        'skus': {'gb300': {}},
+    })
+    with pytest.raises(ValueError, match='missing tools'):
+        controller.start_run({'sku': 'gb300', 'level': 'basic', 'nodes': ['gpu-1']})
