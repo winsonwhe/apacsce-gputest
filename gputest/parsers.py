@@ -199,6 +199,47 @@ def parse_numactl_hardware(text: str) -> list[dict]:
     return sorted(nodes.values(), key=lambda n: n["node"])
 
 
+def parse_lscpu(text: str) -> dict:
+    """Parse key/value fields emitted by ``lscpu``."""
+    fields = {}
+    for line in text.splitlines():
+        if ':' in line:
+            key, value = line.split(':', 1)
+            fields[key.strip().lower().replace(' ', '_')] = value.strip()
+    def integer(key):
+        match = re.search(r'\d+', fields.get(key, ''))
+        return int(match[0]) if match else None
+    return {'fields': fields, 'sockets': integer('socket(s)'),
+            'cpus': integer('cpu(s)'), 'cores_per_socket': integer('core(s)_per_socket')}
+
+
+def parse_free_bytes(text: str) -> int | None:
+    """Parse total memory bytes from ``free -b``."""
+    for line in text.splitlines():
+        parts = line.split()
+        if parts and parts[0].lower() in ('mem:', 'memory:') and len(parts) >= 2:
+            try:
+                return int(parts[1])
+            except ValueError:
+                return None
+    return None
+
+
+def parse_pci_devices(text: str) -> list[str]:
+    """Return normalized device descriptions from ``lspci`` output."""
+    return [line.strip() for line in text.splitlines() if line.strip()]
+
+
+def parse_nvme_list(text: str) -> list[dict]:
+    """Parse nvme-cli table rows into device and raw capacity fields."""
+    rows = []
+    for line in text.splitlines():
+        match = re.search(r'/dev/nvme\d+n\d+', line)
+        if match:
+            rows.append({'device': match[0], 'raw': line.strip()})
+    return rows
+
+
 def parse_nvbandwidth(text: str, test_name: str) -> dict:
     """Read SUM output and waived tests from nvbandwidth."""
     rows, total, waived_reason = [], None, None

@@ -44,12 +44,24 @@ The controller and UI expose the same registry. The UI **Test catalog** groups c
 | RDMA performance | `rdma_bw`, `gpudirect_rdma`, `gdr_perf`, `rdma_lat`, `rdma_read`, `rdma_send` |
 | NCCL | `nccl_local_allreduce`, `nccl_local_alltoall`, `nccl_allreduce`, `nccl_alltoall` |
 | GPU and memory | `gpu_fryer`, `nvbandwidth`, `babelstream`, `dcgmi`, `gpu_burn` |
+| Rack BOM | `bom_inventory` |
 | Additional health | `kernel_xid`, `ecc_remap`, `pcie_link`, `nvlink`, `clocks_throttle` |
 | Network | `network_ping`, `tcp_bandwidth`, `nic_inventory`, `mis_cabling`, `link_flapping` |
 | Image gate | `image_inventory`, `tool_inventory` |
 | Optional diagnostics | `storage`, `lustre_client`, `filesystem_perf`, `object_storage`, `object_upload` |
 
 Storage, Lustre, object storage and other site-specific checks are opt-in. See the [full catalog](docs/test-catalog.md).
+
+`bom_inventory` is SKU-configurable. Set `skus.<sku>.bom.enabled: true` and add
+the expected CPU, memory, NIC and NVMe fields in `config/skus/<sku>.yaml`; the
+check is SKIP until a SKU BOM is enabled. The GB300 file contains a sample BOM
+and mock fixture prefix that can be replaced with the deployed hardware values.
+
+The configurable fields are `rack_max_hosts`, `cpu_sockets`, `cpu_cores_total`,
+`memory_bytes`, `<role>_count`, `<role>_pattern`, `<role>_speed_gbps` for
+`rdma_nic`, `host_nic` and `smart_nic`, plus `nvme_count` and
+`nvme_capacity_tb`. `fixture_prefix` selects mock files such as
+`fixtures/lscpu_<prefix>.txt`.
 
 ## Install
 

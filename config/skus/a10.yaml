@@ -24,3 +24,5 @@ skus:
     imex_capable: false
     nvlink: false
     arch: x86_64
+    bom:
+      enabled: false

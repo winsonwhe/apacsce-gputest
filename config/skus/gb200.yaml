@@ -11,3 +11,5 @@ skus:
     imex_capable: true
     nvlink: true
     arch: aarch64
+    bom:
+      enabled: false

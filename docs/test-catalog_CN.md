@@ -12,6 +12,7 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 | 类别 | 检查 | 内容与主要命令 | 条件 |
 |---|---|---|---|
 | preflight | `software_versions` | 驱动、固件和软件版本；`nvidia-smi`、配置的 `nvcc`、`ofed_info`、`dcgmi`、`ibv_devinfo`；仅在机型要求时检查 `nvidia-fabricmanager` | 全部 |
+| preflight | `bom_inventory` | 按 SKU 配置校验 CPU、内存、网卡和 NVMe BOM；GB300 示例包含 2×72 核 Grace CPU、1 TB 内存、CX8/CX7/BlueField 网卡和 4 个 7.68 TB NVMe；命令：`lscpu`、`free -b`、`lspci -D`、`nvme list` | 在 `config/skus/<sku>.yaml` 设置 `bom.enabled: true` 后启用；未配置时 SKIP |
 | preflight | `oca_version` | Oracle Cloud Agent 软件包版本；检查 `/etc/os-release` 和软件包管理器 | 全部；未发现或无法比较的版本为 WARN |
 | preflight | `numa_topology` | CPU 和内存 NUMA 拓扑；`numactl --hardware` | 全部 |
 | preflight | `ssh_connectivity` | SSH 访问和启动端到其他主机的连接 | 全部；多主机 |

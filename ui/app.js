@@ -3,6 +3,7 @@ const state = {nodes: [], runs: [], catalog: null, catalogChecksByName: null, ca
 const $ = id => document.getElementById(id);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const catalogDetails = [
+  ['System validation','preflight','bom_inventory','SKU-configured CPU, memory, NIC and NVMe BOM inventory; enable and define expectations in config/skus/<sku>.yaml','lscpu; free -b; lspci -D; nvme list'],
   ['System validation','preflight','software_versions','Driver, firmware and installed software versions','nvidia-smi --query-gpu=driver_version,vbios_version --format=csv,noheader; nvcc --version; ofed_info -s; dcgmi --version; ibv_devinfo --version','All'],
   ['System validation','preflight','oca_version','Oracle Cloud Agent package version on each host; configurable minimum version','cat /etc/os-release; rpm -q, dpkg-query, and snap list for oracle-cloud-agent','All; Linux package installations; missing or uncomparable versions WARN'],
   ['System validation','preflight','numa_topology','CPU and memory NUMA topology','numactl --hardware','All'],
@@ -68,13 +69,13 @@ function renderNodes() {
 function renderChecks() {
   const level = $('level').value;
   const selected = new Set(state.catalog.levels[`${$('sku').value}_${level}`] || state.catalog.levels[level] || []);
-  $('checks-list').innerHTML=state.catalog.checks.filter(c=>selected.has(c.name)).map(c=>`<div class="check-row readonly"><div><strong>${escapeHtml(c.name)}</strong><small>${c.multi_host?'Multi-host · ':''}${escapeHtml(c.skus ? c.skus.join(', ') : 'All SKUs')}</small></div><span class="check-category">${escapeHtml(c.category)}</span></div>`).join('') || '<p class="help">No checks are configured for this selection.</p>';
+  $('checks-list').innerHTML=state.catalog.checks.filter(c=>selected.has(c.name) && (!c.skus || c.skus.includes($('sku').value))).map(c=>`<div class="check-row readonly"><div><strong>${escapeHtml(c.name)}</strong><small>${c.multi_host?'Multi-host · ':''}${escapeHtml(c.skus ? c.skus.join(', ') : 'All SKUs')}</small></div><span class="check-category">${escapeHtml(c.category)}</span></div>`).join('') || '<p class="help">No checks are configured for this selection.</p>';
   updateCount();
 }
 function updateCount(){ $('check-count').textContent=document.querySelectorAll('#checks-list .check-row').length; }
 function renderCatalogDetails(){
   if ($('catalog-details').dataset.rendered === 'true') return;
-  $('catalog-details').innerHTML=catalogDetails.map(([section,category,name,content,commands,target])=>`<tr id="catalog-detail-${catalogSlug(name)}"><td><span class="catalog-section-label">${escapeHtml(section)}</span><span class="catalog-category">${escapeHtml(category)}</span></td><td><strong>${escapeHtml(name)}</strong></td><td>${escapeHtml(content)}</td><td><code>${escapeHtml(commands)}</code></td><td>${escapeHtml(target)}</td></tr>`).join('');
+  $('catalog-details').innerHTML=catalogDetails.map(([section,category,name,content,commands])=>`<tr id="catalog-detail-${catalogSlug(name)}"><td><span class="catalog-section-label">${escapeHtml(section)}</span><span class="catalog-category">${escapeHtml(category)}</span></td><td><strong>${escapeHtml(name)}</strong></td><td>${escapeHtml(content)}</td><td><code>${escapeHtml(commands)}</code></td></tr>`).join('');
   $('catalog-details').dataset.rendered = 'true';
 }
 function renderCatalog(){
@@ -85,7 +86,10 @@ function renderCatalog(){
   const levelLabels={ubuntu_basic:'Ubuntu · Basic',ubuntu_extended:'Ubuntu · Extended',custom_image_basic:'Custom image · Basic',custom_image_extended:'Custom image · Extended'};
   if (!state.catalogChecksByName) state.catalogChecksByName = new Map(state.catalog.checks.map(check=>[check.name,check]));
   const checksByName=state.catalogChecksByName;
-  const namesByLevel = levels.map(level => state.catalog.levels[`${sku}_${level}`] || state.catalog.levels[level] || []);
+  const namesByLevel = levels.map(level => (state.catalog.levels[`${sku}_${level}`] || state.catalog.levels[level] || []).filter(name => {
+    const check = checksByName.get(name);
+    return !check?.skus || check.skus.includes(sku);
+  }));
   const frequency = new Map();
   const firstSeen = new Map();
   const ownerLevel = new Map();

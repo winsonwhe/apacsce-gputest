@@ -511,6 +511,7 @@ troubleshooting:
     before recalibrating on known-good hardware.
 levels:
   ubuntu_basic: &id004
+  - bom_inventory
   - network_mode
   - placement
   - nvidia_smi
@@ -542,6 +543,7 @@ levels:
   - nvlink
   - clocks_throttle
   ubuntu_extended: &id005
+  - bom_inventory
   - network_mode
   - placement
   - nvidia_smi
@@ -583,6 +585,7 @@ levels:
   custom_image_basic: &id007
   - image_inventory
   - tool_inventory
+  - bom_inventory
   - network_mode
   - placement
   - nvidia_smi
@@ -616,6 +619,7 @@ levels:
   custom_image_extended: &id008
   - image_inventory
   - tool_inventory
+  - bom_inventory
   - network_mode
   - placement
   - nvidia_smi

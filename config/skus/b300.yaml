@@ -36,3 +36,5 @@ skus:
         rdma_vf_rail7:
           cuda_bus_id: '000000DD:00.0'
           args: [--use_cuda_dmabuf]
+    bom:
+      enabled: false

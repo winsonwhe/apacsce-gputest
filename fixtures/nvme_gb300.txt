@@ -1,0 +1,5 @@
+Node             SN                   Model                                    Namespace Usage                      Format           FW Rev
+/dev/nvme0n1     GB300NVME0001       Enterprise NVMe                           1         7.68  TB /  7.68  TB        4 KiB + 0 B       1.0
+/dev/nvme1n1     GB300NVME0002       Enterprise NVMe                           1         7.68  TB /  7.68  TB        4 KiB + 0 B       1.0
+/dev/nvme2n1     GB300NVME0003       Enterprise NVMe                           1         7.68  TB /  7.68  TB        4 KiB + 0 B       1.0
+/dev/nvme3n1     GB300NVME0004       Enterprise NVMe                           1         7.68  TB /  7.68  TB        4 KiB + 0 B       1.0

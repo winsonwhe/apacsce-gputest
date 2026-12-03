@@ -191,6 +191,98 @@ def numa_topology(ctx: RunContext) -> Result:
                   metrics=metrics, _raw=rr.stdout)
 
 
+@check('bom_inventory', category='preflight')
+def bom_inventory(ctx: RunContext) -> Result:
+    """Validate a SKU's configured BOM from read-only host inventories."""
+    bom = ctx.sku_config().get('bom', {})
+    if not bom or not bom.get('enabled', False):
+        return Result('bom_inventory', 'SKIP',
+                      f'no BOM configured for SKU {ctx.sku!r}; set skus.{ctx.sku}.bom.enabled=true')
+    tools = ctx.config['tools']
+    raw, issues, warnings, metrics = [], [], [], {}
+    rack_limit = bom.get('rack_max_hosts')
+    metrics['rack_hosts_selected'] = len(ctx.nodes) or 1
+    metrics['rack_max_hosts'] = rack_limit
+    if rack_limit and metrics['rack_hosts_selected'] > rack_limit:
+        issues.append(f'rack hosts: expected at most {rack_limit}, selected {metrics["rack_hosts_selected"]}')
+
+    def run(tool, args, fixture):
+        rr = ctx.run([tools[tool], *args], timeout=30, mock_fixture=fixture)
+        raw.append(f"$ {tools[tool]} {' '.join(args)}\n{rr.stdout}{rr.stderr}")
+        return rr
+
+    fixture_prefix = bom.get('fixture_prefix', ctx.sku)
+    cpu = run('lscpu', [], f'lscpu_{fixture_prefix}.txt')
+    mem = run('free', ['-b'], f'free_{fixture_prefix}.txt')
+    pci = run('lspci', ['-D'], f'lspci_{fixture_prefix}.txt')
+    nvme = run('nvme', ['list'], f'nvme_{fixture_prefix}.txt')
+    if ctx.dry_run:
+        return Result('bom_inventory', 'SKIP', 'dry-run: previewed CPU, memory, PCI and NVMe inventory', _raw='\n'.join(raw))
+
+    if cpu.returncode == 0:
+        parsed = parsers.parse_lscpu(cpu.stdout)
+        metrics['cpu'] = {k: parsed[k] for k in ('sockets', 'cpus', 'cores_per_socket')}
+        for key, label in (('sockets', 'CPU sockets'), ('cpus', 'logical CPUs')):
+            expected = bom.get('cpu_sockets' if key == 'sockets' else 'cpu_cores_total')
+            if expected and parsed[key] is None:
+                warnings.append(f'{label}: value unavailable')
+            elif expected and parsed[key] != expected:
+                issues.append(f'{label}: expected {expected}, found {parsed[key]}')
+    else:
+        warnings.append('lscpu unavailable')
+
+    total_memory = parsers.parse_free_bytes(mem.stdout) if mem.returncode == 0 else None
+    metrics['memory_bytes'] = total_memory
+    expected_memory = bom.get('memory_bytes')
+    if total_memory is None:
+        warnings.append('total system memory unavailable')
+    elif expected_memory and total_memory < expected_memory * 0.95:
+        issues.append(f'memory: expected about {expected_memory} bytes, found {total_memory}')
+
+    devices = parsers.parse_pci_devices(pci.stdout) if pci.returncode == 0 else []
+    metrics['pci_device_count'] = len(devices)
+    if not devices:
+        warnings.append('PCI inventory unavailable')
+    for key, label in (('rdma_nic', 'CX8 RDMA NIC'), ('host_nic', 'CX7 host NIC'), ('smart_nic', 'BlueField-3 Smart NIC')):
+        pattern = bom.get(f'{key}_pattern')
+        expected = bom.get(f'{key}_count')
+        count = sum(pattern.lower() in line.lower() for line in devices) if pattern else None
+        metrics[f'{key}_count'] = count
+        if expected and count is None:
+            warnings.append(f'{label}: inventory unavailable')
+        elif expected and count != expected:
+            issues.append(f'{label}: expected {expected}, found {count}')
+        speed = bom.get(f'{key}_speed_gbps')
+        if speed and pattern and devices:
+            speed_count = sum(pattern.lower() in line.lower() and str(speed) in line for line in devices)
+            metrics[f'{key}_speed_matches'] = speed_count
+            if count and speed_count != count:
+                issues.append(f'{label}: expected {speed} Gb/s on {count} device(s), found {speed_count}')
+
+    nvme_rows = parsers.parse_nvme_list(nvme.stdout) if nvme.returncode == 0 else []
+    metrics['nvme_count'] = len(nvme_rows)
+    expected_nvme = bom.get('nvme_count')
+    if not nvme_rows:
+        warnings.append('NVMe inventory unavailable')
+    elif expected_nvme and len(nvme_rows) != expected_nvme:
+        issues.append(f'NVMe drives: expected {expected_nvme}, found {len(nvme_rows)}')
+    expected_capacity = bom.get('nvme_capacity_tb')
+    capacities = []
+    for row in nvme_rows:
+        match = re.search(r'(\d+(?:\.\d+)?)\s*(?:TB|TiB)', row['raw'], re.IGNORECASE)
+        if match:
+            capacities.append(float(match[1]))
+    metrics['nvme_capacity_tb'] = capacities
+    if expected_capacity and capacities and any(abs(value - expected_capacity) > 0.2 for value in capacities):
+        issues.append(f'NVMe capacity: expected about {expected_capacity} TB per drive, found {capacities}')
+    elif expected_capacity and nvme_rows and not capacities:
+        warnings.append('NVMe capacities unavailable')
+
+    status = 'FAIL' if issues else ('WARN' if warnings else 'PASS')
+    message = '; '.join(issues + warnings) or f'{ctx.sku.upper()} BOM inventory matches configured expectations'
+    return Result('bom_inventory', status, message, metrics, _raw='\n'.join(raw))
+
+
 @check("rdma_link", category="preflight")
 def rdma_link(ctx: RunContext) -> Result:
     """Compatibility alias for the shared device/VRF discovery check."""

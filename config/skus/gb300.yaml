@@ -25,3 +25,21 @@ skus:
         rdma_vf_rail3:
           cuda_bus_id: '00000018:06:00.0'
           args: [--use_cuda_dmabuf, --use_data_direct]
+    bom:
+      enabled: true
+      fixture_prefix: gb300
+      rack_max_hosts: 18
+      cpu_sockets: 2
+      cpu_cores_total: 144
+      memory_bytes: 1099511627776
+      rdma_nic_count: 4
+      rdma_nic_pattern: 'ConnectX-8'
+      rdma_nic_speed_gbps: 800
+      host_nic_count: 2
+      host_nic_pattern: 'ConnectX-7'
+      host_nic_speed_gbps: 200
+      smart_nic_count: 2
+      smart_nic_pattern: 'BlueField-3'
+      smart_nic_speed_gbps: 200
+      nvme_count: 4
+      nvme_capacity_tb: 7.68

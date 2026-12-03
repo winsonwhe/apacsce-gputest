@@ -77,6 +77,15 @@ class TestParseNvidiaSmiCsv:
         assert parsers.parse_nvidia_smi_csv(text)[0]["memory_total_mib"] is None
 
 
+def test_parse_bom_inventory_inputs():
+    lscpu = parsers.parse_lscpu((FIXTURE_DIR / 'lscpu_gb300.txt').read_text())
+    assert lscpu['sockets'] == 2
+    assert lscpu['cpus'] == 144
+    assert parsers.parse_free_bytes((FIXTURE_DIR / 'free_gb300.txt').read_text()) == 1099511627776
+    assert len(parsers.parse_pci_devices((FIXTURE_DIR / 'lspci_gb300.txt').read_text())) == 8
+    assert len(parsers.parse_nvme_list((FIXTURE_DIR / 'nvme_gb300.txt').read_text())) == 4
+
+
 # ---------------------------------------------------------------------------
 def test_parse_pcie_link_ignores_ecc_outside_pci_sections():
     text = '''GPU 0000:01:00.0
@@ -563,3 +572,19 @@ class TestDcgmiCheck:
         r = run_checks(["dcgmi"], ctx)[0]
         # With mock mode, should parse the fixture
         assert r.status in ("PASS", "WARN", "FAIL")
+
+
+class TestBomInventoryCheck:
+    def test_gb300_bom_matches_fixture(self, tmp_path):
+        ctx = _ctx('gb300', tmp_path=tmp_path)
+        result = run_checks(['bom_inventory'], ctx)[0]
+        assert result.status == 'PASS'
+        assert result.metrics['cpu']['sockets'] == 2
+        assert result.metrics['rdma_nic_count'] == 4
+        assert result.metrics['nvme_count'] == 4
+
+    def test_unconfigured_sku_skips(self, tmp_path):
+        ctx = _ctx('a10', tmp_path=tmp_path)
+        result = run_checks(['bom_inventory'], ctx)[0]
+        assert result.status == 'SKIP'
+        assert 'no BOM configured' in result.message
