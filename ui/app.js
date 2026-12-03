@@ -1,5 +1,5 @@
 'use strict';
-const state = {nodes: [], runs: [], catalog: null, current: null, timer: null, compare: new Set()};
+const state = {nodes: [], runs: [], catalog: null, catalogChecksByName: null, catalogRenderedSku: null, current: null, timer: null, compare: new Set()};
 const $ = id => document.getElementById(id);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const catalogDetails = [
@@ -72,20 +72,27 @@ function renderChecks() {
   updateCount();
 }
 function updateCount(){ $('check-count').textContent=document.querySelectorAll('#checks-list .check-row').length; }
+function renderCatalogDetails(){
+  if ($('catalog-details').dataset.rendered === 'true') return;
+  $('catalog-details').innerHTML=catalogDetails.map(([section,category,name,content,commands,target])=>`<tr id="catalog-detail-${catalogSlug(name)}"><td><span class="catalog-section-label">${escapeHtml(section)}</span><span class="catalog-category">${escapeHtml(category)}</span></td><td><strong>${escapeHtml(name)}</strong></td><td>${escapeHtml(content)}</td><td><code>${escapeHtml(commands)}</code></td><td>${escapeHtml(target)}</td></tr>`).join('');
+  $('catalog-details').dataset.rendered = 'true';
+}
 function renderCatalog(){
   if(!state.catalog) return;
   const levels=state.catalog.level_options || ['ubuntu_basic','ubuntu_extended','custom_image_basic','custom_image_extended'];
   const sku=$('catalog-sku')?.value || state.catalog.skus[0];
+  if (state.catalogRenderedSku === sku && $('catalog-list').childElementCount) return;
   const levelLabels={ubuntu_basic:'Ubuntu · Basic',ubuntu_extended:'Ubuntu · Extended',custom_image_basic:'Custom image · Basic',custom_image_extended:'Custom image · Extended'};
-  const checksByName=new Map(state.catalog.checks.map(check=>[check.name,check]));
+  if (!state.catalogChecksByName) state.catalogChecksByName = new Map(state.catalog.checks.map(check=>[check.name,check]));
+  const checksByName=state.catalogChecksByName;
   const sections=levels.map(level=>{
     const names=state.catalog.levels[`${sku}_${level}`] || state.catalog.levels[level] || [];
     return `<section class="catalog-level"><div class="catalog-level-heading"><div><span class="catalog-level-kicker">${escapeHtml(level.split('_').pop())}</span><h2>${escapeHtml(levelLabels[level] || level)}</h2></div><span class="catalog-level-count">${names.length} checks</span></div><div class="catalog-test-list">${names.map(name=>{const check=checksByName.get(name);const target=`catalog-detail-${catalogSlug(name)}`;return `<a class="catalog-test-link" href="#${target}"><span>${escapeHtml(name)}</span><small>${escapeHtml(check?.category || 'check')}</small></a>`;}).join('') || '<span class="catalog-empty">No checks configured</span>'}</div></section>`;
   }).join('');
   $('catalog-list').innerHTML=`<div class="catalog-level-grid">${sections}</div>`;
-  const rows=catalogDetails;
-  $('catalog-details').innerHTML=rows.map(([section,category,name,content,commands,target])=>`<tr id="catalog-detail-${catalogSlug(name)}"><td><span class="catalog-section-label">${escapeHtml(section)}</span><span class="catalog-category">${escapeHtml(category)}</span></td><td><strong>${escapeHtml(name)}</strong></td><td>${escapeHtml(content)}</td><td><code>${escapeHtml(commands)}</code></td><td>${escapeHtml(target)}</td></tr>`).join('');
   $('catalog-count').textContent=`${sku.toUpperCase()} · ${new Set(levels.flatMap(level=>state.catalog.levels[`${sku}_${level}`] || state.catalog.levels[level] || [])).size} unique checks`;
+  renderCatalogDetails();
+  state.catalogRenderedSku = sku;
 }
 function renderRuns(){
   const rows=state.runs.map(r=>`<tr><td><input class="run-compare" type="checkbox" data-compare="${escapeHtml(r.id)}" ${state.compare.has(r.id)?'checked':''} aria-label="Select ${escapeHtml(r.title || r.id.slice(0,12))} for comparison"></td><td><button class="text-button" data-run="${escapeHtml(r.id)}">${escapeHtml(r.title || r.id.slice(0,12))}</button></td><td>${new Date(r.created_at*1000).toLocaleString()}</td><td>${escapeHtml(r.sku)} / ${escapeHtml(r.level)}</td><td>${r.nodes.length}</td><td>${escapeHtml(r.status)}</td></tr>`).join('');
