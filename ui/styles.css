@@ -132,6 +132,9 @@ td strong { color: var(--ink); }
 .form-content { padding: 0 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .form-content label { color: var(--ink-soft); font-size: 12px; font-weight: 600; }
 .form-content textarea { width: 100%; border: 1px solid var(--line-strong); border-radius: 8px; padding: 12px; resize: vertical; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); background: var(--surface); }
+.form-content textarea:disabled { color: var(--ink-soft); background: var(--surface-raised); cursor: not-allowed; opacity: .9; }
+#private-key-content { min-height: 140px; }
+.form-actions { display: flex; gap: 8px; }
 .form-content textarea:focus, input:focus, select:focus { outline: 3px solid rgba(34,104,213,.18); outline-offset: 1px; border-color: var(--blue); }
 .form-content input[type=file] { width: 100%; border: 1px dashed var(--line-strong); border-radius: 8px; padding: 10px; color: var(--muted); background: var(--surface-raised); }
 .node-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }

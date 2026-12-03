@@ -265,17 +265,17 @@ def cmd_setup_ssh(args, config: dict) -> None:
     peer_hosts = ' '.join(n.split('@')[-1] for n in targets)
     for target in targets:
         # The bootstrap identity must already be accepted by the image.  The
-        # private key is then copied to each node so launcher-to-peer SSH uses
-        # the same identity everywhere.
+        # private key is then copied to each node as ~/.ssh/id_rsa so
+        # launcher-to-peer SSH uses the same identity everywhere.
         prepare_dir = execute([tools['ssh'], *ssh_opts, '--', target,
                                'umask 077; mkdir -p ~/.ssh; chmod 700 ~/.ssh'])
-        copy_key = execute([tools['scp'], *ssh_opts, str(key), f'{target}:.ssh/id_ed25519'])
-        copy_pub = execute([tools['scp'], *ssh_opts, str(public_key), f'{target}:.ssh/id_ed25519.pub'])
+        copy_key = execute([tools['scp'], *ssh_opts, str(key), f'{target}:.ssh/id_rsa'])
+        copy_pub = execute([tools['scp'], *ssh_opts, str(public_key), f'{target}:.ssh/id_rsa.pub'])
         prepare = execute([tools['ssh'], *ssh_opts, '--', target,
                            ("umask 077; mkdir -p ~/.ssh; chmod 700 ~/.ssh; "
-                            "cat ~/.ssh/id_ed25519.pub >> ~/.ssh/authorized_keys; "
+                            "cat ~/.ssh/id_rsa.pub >> ~/.ssh/authorized_keys; "
                             "sort -u ~/.ssh/authorized_keys -o ~/.ssh/authorized_keys; "
-                            "chmod 600 ~/.ssh/id_ed25519 ~/.ssh/id_ed25519.pub ~/.ssh/authorized_keys")])
+                            "chmod 600 ~/.ssh/id_rsa ~/.ssh/id_rsa.pub ~/.ssh/authorized_keys")])
         scan = execute([tools['ssh_keyscan'], '-H', target.split('@')[-1]])
         trust = execute([tools['ssh'], *ssh_opts, '--', target,
                          (f'ssh-keyscan -H {peer_hosts} >> ~/.ssh/known_hosts; '

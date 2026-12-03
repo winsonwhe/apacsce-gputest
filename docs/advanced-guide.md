@@ -216,7 +216,7 @@ python3 -m gputest.cli setup-ssh \
   --private-key ~/.ssh/gb300_shared_ed25519
 ```
 
-This copies the same private/public key pair to every selected node, adds the
+This copies the same private/public key pair to every selected node as `~/.ssh/id_rsa`, adds the
 public key to `authorized_keys`, and configures peer `known_hosts`. Use a
 dedicated test key because the private key is copied to all nodes. Add
 `--dry-run` to preview commands, then verify controller-to-node and
