@@ -96,10 +96,24 @@ function setWizardStep(step){
 async function advanceWizard(){
   const step=state.wizardStep;
   if(step===1){const nodes=parseNodes($('run-nodes').value);if(!nodes.length)throw new Error('Add at least one GPU node.');await api('/api/nodes',{nodes});await refresh();}
-  if(step===2 && !state.sshPrepared) throw new Error('Distribute the SSH key before continuing.');
   if(step===3 && !state.environmentDetected) throw new Error('Detect the environment before continuing.');
   if(step===5){const nodes=parseNodes($('run-nodes').value).map(n=>n.host);if(!confirm('Start real GPU tests on the selected nodes?'))return;const result=await api('/api/runs',{title:$('run-title').value.trim(),sku:$('sku').value,os_family:$('os-family').value,level:$('level').value,network_mode:$('network').value,nodes,dry_run:false,mock:false});await refresh();await details(result.job.id);return;}
   setWizardStep(step+1);
+}
+async function saveAndDistributeKey(key){
+  const nodes=parseNodes($('run-nodes').value);
+  if(!nodes.length) throw new Error('Add at least one GPU node first.');
+  if(!key || !key.trim()) throw new Error('Choose a private key file or paste a private key first.');
+  $('run-ssh-status').textContent='Saving nodes and private key…';
+  await api('/api/ssh-key',{private_key:key.trim()+'\n'});
+  await api('/api/nodes',{nodes});
+  await refresh();
+  $('run-ssh-status').textContent='Installing the private key on all selected nodes…';
+  const result=await api('/api/setup-ssh',{nodes:nodes.map(n=>n.host)});
+  state.sshPrepared=result.ok;
+  if(!result.ok){$('run-ssh-status').textContent=result.output||'SSH key distribution failed.';throw new Error('SSH key distribution failed.');}
+  $('run-ssh-status').textContent='Private key saved and installed on all selected nodes.';
+  notice('SSH access configured.');
 }
 function renderCatalogDetails(){
   if ($('catalog-details').dataset.rendered === 'true') return;
