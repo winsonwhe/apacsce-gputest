@@ -319,5 +319,8 @@ td strong { color: var(--ink); }
 .compare-panel { margin-top: 20px; overflow: hidden; }
 .compare-panel table { min-width: 680px; }
 .compare-message { display: block; margin-top: 5px; color: var(--muted); white-space: normal; max-width: 240px; }
+.compare-metrics { display: grid; gap: 3px; margin-top: 8px; color: var(--ink); font-size: 11px; line-height: 1.35; }
+.compare-metric { overflow-wrap: anywhere; }
+.compare-metric.threshold { color: var(--muted); }
 .muted { color: var(--muted); }
 .run-compare { accent-color: var(--blue); }

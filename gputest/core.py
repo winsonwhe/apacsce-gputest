@@ -22,9 +22,10 @@ from gputest.reporting import (
     print_summary,
     write_json,
     write_markdown,
+    write_pdf,
 )
 
-__all__ = ['print_summary', 'write_json', 'write_markdown']
+__all__ = ['print_summary', 'write_json', 'write_markdown', 'write_pdf']
 
 # ---------------------------------------------------------------------------
 # Result

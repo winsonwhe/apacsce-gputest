@@ -21,6 +21,7 @@ from gputest.core import (
     run_checks,
     write_json,
     write_markdown,
+    write_pdf,
 )
 
 FIXTURE_DIR = ROOT / "fixtures"
@@ -418,6 +419,12 @@ class TestReportWriters:
         path = write_markdown(self._results(), self._meta(), tmp_path)
         md = path.read_text()
         assert "## nvidia_smi" in md and "PASS" in md
+
+    def test_pdf_written_with_concrete_metrics(self, tmp_path):
+        path = write_pdf(self._results(), self._meta(), tmp_path)
+        data = path.read_bytes()
+        assert data.startswith(b'%PDF-1.4')
+        assert b'nvidia_smi' in data and b'gpu_count' in data
 
 
 # ---------------------------------------------------------------------------

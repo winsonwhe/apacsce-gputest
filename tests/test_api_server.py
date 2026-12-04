@@ -1,5 +1,6 @@
 """Controller validation and CLI integration without GPU hardware."""
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -43,6 +44,7 @@ def test_dry_run_creates_persistent_reports_and_uses_configured_ssh(tmp_path):
     assert '[dry-run]' in (directory / 'run.log').read_text()
     assert (directory / 'output' / 'results.json').exists()
     assert (directory / 'output' / 'results.md').exists()
+    assert (directory / 'output' / 'results.pdf').exists()
     assert Controller(tmp_path).jobs()[0]['id'] == job['id']
 
 
@@ -90,3 +92,19 @@ def test_run_reports_missing_tools_configuration(tmp_path, monkeypatch):
     })
     with pytest.raises(ValueError, match='missing tools'):
         controller.start_run({'sku': 'gb300', 'level': 'basic', 'nodes': ['gpu-1']})
+
+
+def test_discover_persists_probe_commands_and_outputs(tmp_path, monkeypatch):
+    controller = Controller(tmp_path)
+    controller.save_nodes([{'host': 'gpu-1', 'user': 'opc'}])
+    controller.save_key('-----BEGIN OPENSSH PRIVATE KEY-----\nexample\n-----END OPENSSH PRIVATE KEY-----\n')
+    responses = [SimpleNamespace(stdout='NVIDIA B300\n', stderr='', returncode=0),
+                 SimpleNamespace(stdout='ubuntu\n', stderr='', returncode=0),
+                 SimpleNamespace(stdout='{"rdmaFabricData":{"planes":4}}\n', stderr='', returncode=0)]
+    monkeypatch.setattr(api_server.subprocess, 'run', lambda *args, **kwargs: responses.pop(0))
+    result = controller.discover_nodes(['gpu-1'])
+    log = '\n'.join(result['log'])
+    assert 'discover start host=gpu-1' in log
+    assert 'nvidia-smi' in log
+    assert 'rc=0' in log
+    assert 'NVIDIA B300' in (tmp_path / 'controller.log').read_text()

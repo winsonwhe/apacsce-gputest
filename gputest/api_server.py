@@ -23,6 +23,7 @@ import yaml
 
 import gputest.checks  # noqa: F401
 from gputest.core import get_registry, load_config
+from gputest.reporting import comparison_pdf
 
 ROOT = Path(__file__).resolve().parent.parent
 UI_ROOT = ROOT / 'ui'
@@ -46,6 +47,19 @@ class Controller:
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.lock = threading.Lock()
         self.active = set()
+
+    def log_command(self, message):
+        """Append controller-side diagnostics without exposing secrets."""
+        path = self.root / 'controller.log'
+        with self.lock:
+            with path.open('a', encoding='utf-8') as stream:
+                stream.write(f'[{time.strftime("%Y-%m-%d %H:%M:%S")}] {message}\n')
+
+    def log_tail(self, lines=200):
+        try:
+            return (self.root / 'controller.log').read_text(errors='replace').splitlines()[-lines:]
+        except OSError:
+            return []
 
     def nodes(self):
         return read_json(self.root / 'nodes.json', [])
@@ -303,7 +317,9 @@ class Controller:
             targets.append(target)
         cmd = [sys.executable, '-m', 'gputest.cli', 'setup-ssh', '--nodes', ','.join(targets),
                '--private-key', str(key)]
+        self.log_command(f'setup-ssh start hosts={",".join(hosts)}: $ {shlex.join(cmd)}')
         result = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True, check=False)
+        self.log_command(f'setup-ssh end rc={result.returncode}: {(result.stdout + result.stderr)[-2000:]}')
         return {'ok': result.returncode == 0, 'returncode': result.returncode,
                 'output': (result.stdout + result.stderr)[-12000:]}
 
@@ -319,8 +335,16 @@ class Controller:
         if selected['port'] != 22:
             ssh += ['-p', str(selected['port'])]
         def probe(command):
-            result = subprocess.run(ssh + [target, command], cwd=ROOT, text=True,
-                                    capture_output=True, check=False)
+            display = shlex.join(ssh + [target, command])
+            self.log_command(f'discover start host={host}: $ {display}')
+            try:
+                result = subprocess.run(ssh + [target, command], cwd=ROOT, text=True,
+                                        capture_output=True, check=False)
+            except OSError as exc:
+                self.log_command(f'discover error host={host}: {exc}')
+                raise
+            output = (result.stdout + result.stderr).strip()
+            self.log_command(f'discover end host={host} rc={result.returncode}: {output[-2000:]}')
             return result.stdout.strip(), result.returncode
         gpu, gpu_rc = probe("nvidia-smi --query-gpu=name --format=csv,noheader | head -1")
         os_text, os_rc = probe(". /etc/os-release; printf '%s\\n' \"$ID\"")
@@ -338,12 +362,13 @@ class Controller:
     def discover_nodes(self, hosts):
         if not isinstance(hosts, list) or not hosts:
             raise ValueError('select one or more nodes')
+        self.log_command(f'discover request hosts={",".join(hosts)}')
         results = [self.discover_node(host) for host in hosts]
         fields = ('gpu_name', 'os_id', 'network_mode')
         mismatches = {field: sorted({item.get(field) for item in results})
                       for field in fields if len({item.get(field) for item in results}) > 1}
         return {'nodes': results, 'consistent': not mismatches, 'mismatches': mismatches,
-                'detected': results[0]}
+                'detected': results[0], 'log': self.log_tail()}
 
 
 def make_handler(controller):
@@ -371,8 +396,25 @@ def make_handler(controller):
                     self.send_data({'nodes': controller.nodes()})
                 elif path == '/api/checks':
                     self.send_data(controller.catalog())
+                elif path == '/api/log':
+                    self.send_data({'lines': controller.log_tail()})
                 elif path == '/api/runs':
                     self.send_data({'runs': controller.jobs()})
+                elif path == '/api/compare/pdf':
+                    from urllib.parse import parse_qs
+                    ids = parse_qs(urlsplit(self.path).query).get('ids', [''])[0].split(',')
+                    if not 2 <= len(ids) <= 3 or any(not ID_RE.fullmatch(item) for item in ids):
+                        self.send_data({'error': 'select 2 or 3 valid runs'}, status=400)
+                    else:
+                        payloads = []
+                        for run_id in ids:
+                            directory = controller.job_dir(run_id)
+                            job = controller.job(run_id)
+                            result = read_json(directory / 'output' / 'results.json', None)
+                            if not job or not isinstance(result, dict):
+                                raise ValueError('run result not available')
+                            payloads.append({**result, 'title': job.get('title') or run_id[:12]})
+                        self.send_data(comparison_pdf(payloads), 'application/pdf')
                 elif path.startswith('/api/runs/'):
                     parts = path.split('/')
                     directory = controller.job_dir(parts[3])
@@ -387,6 +429,12 @@ def make_handler(controller):
                     elif len(parts) == 5 and parts[4] == 'markdown':
                         report = directory / 'output' / 'results.md'
                         self.send_data(report.read_bytes(), 'text/plain; charset=utf-8') if report.exists() else self.send_data({'error': 'report not available'}, status=404)
+                    elif len(parts) == 5 and parts[4] == 'pdf':
+                        report = directory / 'output' / 'results.pdf'
+                        if report.exists():
+                            self.send_data(report.read_bytes(), 'application/pdf')
+                        else:
+                            self.send_data({'error': 'PDF report not available'}, status=404)
                     elif len(parts) == 5 and parts[4] == 'raw':
                         from urllib.parse import parse_qs
                         raw = parse_qs(urlsplit(self.path).query).get('file', [''])[0]

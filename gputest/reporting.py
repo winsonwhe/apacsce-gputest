@@ -7,6 +7,7 @@ import json
 import math
 import os
 import sys
+import tempfile
 import textwrap
 from pathlib import Path
 
@@ -260,3 +261,103 @@ def write_markdown(results, run_meta, out_dir):
                           '...(truncated; see raw file)' if len(raw) > 4000 else '', '````', '']
     path.write_text('\n'.join(lines) + '\n')
     return path
+
+
+def _pdf_escape(value):
+    """Return printable PDF text for the small built-in report writer."""
+    text = str(value).replace('\r', ' ').replace('\n', ' ')
+    # The built-in Helvetica font is deliberately used so PDF export remains
+    # dependency-free. Keep non-Latin values readable as replacement boxes.
+    text = text.encode('latin-1', 'replace').decode('latin-1')
+    return text.replace('\\', '\\\\').replace('(', '\\(').replace(')', '\\)')
+
+
+def _pdf_document(lines, out_path):
+    """Write a simple paginated, text-only PDF without third-party packages."""
+    width, height = 595, 842  # A4 points
+    per_page = 48
+    printable = []
+    for line in lines:
+        chunks = textwrap.wrap(str(line), width=112, break_long_words=True,
+                               break_on_hyphens=False) or ['']
+        printable.extend(chunks)
+    pages = [printable[i:i + per_page] for i in range(0, len(printable), per_page)] or [[]]
+    objects = []
+    objects.append('<< /Type /Catalog /Pages 2 0 R >>')
+    page_ids = []
+    next_id = 3 + len(pages) * 2
+    font_id = next_id
+    objects.append('')  # pages object, filled after page IDs are known
+    for page in pages:
+        content = ['BT', '/F1 9 Tf', '45 805 Td', '12 TL']
+        for line in page:
+            content.append(f'({_pdf_escape(line)}) Tj T*')
+        content.append('ET')
+        stream = '\n'.join(content).encode('latin-1', 'replace')
+        content_id = len(objects) + 1
+        objects.append(f'<< /Length {len(stream)} >>\nstream\n{stream.decode("latin-1")}\nendstream')
+        page_id = len(objects) + 1
+        objects.append(f'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {width} {height}] '
+                       f'/Resources << /Font << /F1 {font_id} 0 R >> >> /Contents {content_id} 0 R >>')
+        page_ids.append(page_id)
+    objects[1] = f'<< /Type /Pages /Kids [{" ".join(f"{i} 0 R" for i in page_ids)}] /Count {len(page_ids)} >>'
+    objects.append('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>')
+    data = bytearray(b'%PDF-1.4\n%\xe2\xe3\xcf\xd3\n')
+    offsets = [0]
+    for number, obj in enumerate(objects, 1):
+        offsets.append(len(data))
+        data.extend(f'{number} 0 obj\n'.encode())
+        data.extend(obj.encode('latin-1', 'replace'))
+        data.extend(b'\nendobj\n')
+    xref = len(data)
+    data.extend(f'xref\n0 {len(objects) + 1}\n0000000000 65535 f \n'.encode())
+    data.extend(''.join(f'{offset:010d} 00000 n \n' for offset in offsets[1:]).encode())
+    data.extend(f'trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n'.encode())
+    out_path.write_bytes(data)
+
+
+def write_pdf(results, run_meta, out_dir):
+    """Write a readable PDF counterpart to results.md using only stdlib."""
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    lines = [f'gputest run - {run_meta.get("run_id", "")}', '']
+    lines.extend(f'{key}: {value}' for key, value in run_meta.items())
+    lines += ['', 'CHECK RESULTS']
+    for result in results:
+        lines += [f'[{result.status}] {result.name}: {result.message}']
+        if result.metrics:
+            for key, value in result.metrics.items():
+                lines.append(f'  metric {key}: {json.dumps(value, sort_keys=True)}')
+        if result.thresholds:
+            for threshold in result.thresholds:
+                lines.append(f'  threshold {threshold.get("metric")}: {threshold.get("rule")} '
+                             f'{threshold.get("value")} ({threshold.get("source")})')
+        lines.append('')
+    path = out_dir / 'results.pdf'
+    _pdf_document(lines, path)
+    return path
+
+
+def comparison_pdf(runs):
+    """Return PDF bytes comparing the concrete check content of saved runs."""
+    maps = [dict((c.get('name'), c) for c in run.get('checks', [])) for run in runs]
+    names = [run.get('title') or run.get('run_id', '') for run in runs]
+    checks = sorted(set().union(*(set(mapping) for mapping in maps)))
+    lines = ['gputest run comparison', '']
+    lines.append('Runs: ' + ' | '.join(names))
+    for name in checks:
+        lines += ['', f'CHECK: {name}']
+        for label, mapping in zip(names, maps):
+            check = mapping.get(name)
+            if not check:
+                lines.append(f'{label}: not present')
+                continue
+            lines.append(f'{label}: [{check.get("status", "")}] {check.get("message", "")}')
+            for key, value in (check.get('metrics') or {}).items():
+                lines.append(f'  metric {key}: {json.dumps(value, sort_keys=True)}')
+            for threshold in check.get('thresholds') or []:
+                lines.append(f'  threshold {threshold.get("metric")}: {threshold.get("rule")} '
+                             f'{threshold.get("value")} ({threshold.get("source")})')
+    with tempfile.NamedTemporaryFile(prefix='gputest-comparison-', suffix='.pdf') as output:
+        _pdf_document(lines, Path(output.name))
+        return Path(output.name).read_bytes()
