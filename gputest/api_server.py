@@ -154,6 +154,11 @@ class Controller:
     def start_run(self, data):
         catalog = self.catalog()
         sku, level = data.get('sku'), data.get('level')
+        os_family = data.get('os_family')
+        if os_family is not None and os_family not in ('ubuntu', 'custom'):
+            raise ValueError('invalid OS family')
+        if os_family in ('ubuntu', 'custom') and level in ('basic', 'extended'):
+            level = 'ubuntu_' + level if os_family == 'ubuntu' else 'custom_image_' + level
         if sku not in catalog['skus'] or level not in catalog['levels']:
             raise ValueError('unknown SKU or level')
         tests = self.configured_tests(catalog, sku, level)
@@ -228,7 +233,8 @@ class Controller:
             if data.get(flag, False):
                 cmd.append('--' + flag.replace('_', '-'))
         job = {'id': job_id, 'status': 'created', 'created_at': time.time(), 'sku': sku,
-               'level': level, 'title': title or f'{sku} {level} test', 'nodes': hosts, 'tests': tests, 'dry_run': data.get('dry_run', False),
+               'level': level, 'os_family': os_family or ('custom' if level.startswith('custom_image_') else 'ubuntu'),
+               'network_mode': network, 'title': title or f'{sku} {level} test', 'nodes': hosts, 'tests': tests, 'dry_run': data.get('dry_run', False),
                'mock': data.get('mock', False)}
         self.write_json(directory / 'job.json', job)
         with self.lock:
@@ -279,6 +285,65 @@ class Controller:
         with os.fdopen(fd, 'w') as stream:
             os.fchmod(stream.fileno(), 0o600)
             stream.write(key)
+
+    def setup_ssh(self, hosts):
+        if not isinstance(hosts, list) or not hosts or len(hosts) != len(set(hosts)):
+            raise ValueError('select one or more unique nodes')
+        selected = [n for n in self.nodes() if n['host'] in hosts]
+        if len(selected) != len(hosts):
+            raise ValueError('unknown node')
+        key = self.root / 'controller_key'
+        if not key.exists():
+            raise ValueError('upload a private key before preparing nodes')
+        targets = []
+        for node in selected:
+            target = f"{node['user']}@{node['host']}" if node['user'] else node['host']
+            if node['port'] != 22:
+                target += f":{node['port']}"
+            targets.append(target)
+        cmd = [sys.executable, '-m', 'gputest.cli', 'setup-ssh', '--nodes', ','.join(targets),
+               '--private-key', str(key)]
+        result = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True, check=False)
+        return {'ok': result.returncode == 0, 'returncode': result.returncode,
+                'output': (result.stdout + result.stderr)[-12000:]}
+
+    def discover_node(self, host):
+        selected = next((n for n in self.nodes() if n['host'] == host), None)
+        if not selected:
+            raise ValueError('unknown node')
+        key = self.root / 'controller_key'
+        if not key.exists():
+            raise ValueError('upload a private key before detection')
+        target = f"{selected['user']}@{host}" if selected['user'] else host
+        ssh = ['ssh', '-i', str(key), '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10']
+        if selected['port'] != 22:
+            ssh += ['-p', str(selected['port'])]
+        def probe(command):
+            result = subprocess.run(ssh + [target, command], cwd=ROOT, text=True,
+                                    capture_output=True, check=False)
+            return result.stdout.strip(), result.returncode
+        gpu, gpu_rc = probe("nvidia-smi --query-gpu=name --format=csv,noheader | head -1")
+        os_text, os_rc = probe(". /etc/os-release; printf '%s\\n' \"$ID\"")
+        imds, imds_rc = probe("curl -fsSL --max-time 3 -H 'Authorization: Bearer Oracle' http://169.254.169.254/opc/v2/host")
+        mode = None
+        if imds_rc == 0:
+            try:
+                planes = json.loads(imds).get('rdmaFabricData', {}).get('planes')
+                mode = 'multiplanar' if planes == 4 else 'single_plane' if planes in (None, 1) else None
+            except json.JSONDecodeError:
+                pass
+        return {'host': host, 'gpu_name': gpu, 'os_id': os_text, 'network_mode': mode,
+                'errors': [name for name, rc in (('gpu', gpu_rc), ('os', os_rc), ('network', imds_rc)) if rc]}
+
+    def discover_nodes(self, hosts):
+        if not isinstance(hosts, list) or not hosts:
+            raise ValueError('select one or more nodes')
+        results = [self.discover_node(host) for host in hosts]
+        fields = ('gpu_name', 'os_id', 'network_mode')
+        mismatches = {field: sorted({item.get(field) for item in results})
+                      for field in fields if len({item.get(field) for item in results}) > 1}
+        return {'nodes': results, 'consistent': not mismatches, 'mismatches': mismatches,
+                'detected': results[0]}
 
 
 def make_handler(controller):
@@ -362,6 +427,11 @@ def make_handler(controller):
                 elif path == '/api/ssh-key':
                     controller.save_key(payload.get('private_key'))
                     self.send_data({'status': 'stored'})
+                elif path == '/api/setup-ssh':
+                    self.send_data(controller.setup_ssh(payload.get('nodes')))
+                elif path == '/api/discover':
+                    hosts = payload.get('nodes')
+                    self.send_data(controller.discover_nodes(hosts if hosts is not None else [payload.get('node')]))
                 elif path == '/api/runs':
                     self.send_data({'job': controller.start_run(payload)}, status=202)
                 elif path.startswith('/api/runs/') and path.count('/') == 3:
