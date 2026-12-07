@@ -8,7 +8,7 @@ from gputest import parsers
 from gputest.core import Result, check
 
 
-@check('oca_version', category='preflight')
+@check('oca_version', category='onboarding')
 def oca_version(ctx):
     """Inventory Oracle Cloud Agent packages using each host's package managers."""
     cfg = ctx.config.get('oca_version', {})

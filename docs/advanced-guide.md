@@ -3,7 +3,7 @@
 [中文版](../README_CN.md)
 
 Validate OCI NVIDIA A10, A100, H100, H200, L40S, B200, GB200, B300 and GB300
-hosts with preflight checks, sustained GPU load, memory bandwidth, DCGM, two-host
+hosts with onboarding checks, sustained GPU load, memory bandwidth, DCGM, two-host
 RDMA and multi-host NCCL. Python 3.10+,
 standard library plus PyYAML; no plugin framework or GPU dependency for mock runs.
 
@@ -198,7 +198,7 @@ and ensure launcher-to-peer authentication works. For IPv6 MPI targets use
 SSH aliases supported by the MPI installation. IMEX membership checks also
 require the selected host names to match the IMEX inventory.
 
-`--nodes` lists SSH hosts. Per-host preflights, burn, nvbandwidth, BabelStream and
+`--nodes` lists SSH hosts. Per-host onboardings, burn, nvbandwidth, BabelStream and
 DCGM run on all supplied hosts in bounded parallel workers. RDMA uses the first
 two hosts; NCCL selects from the supplied candidates. Without host selection options, per-host
 checks run locally and multi-host checks SKIP. `--tests CHECK,CHECK` overrides the
@@ -252,24 +252,24 @@ The Category column retains the CLI registry category.
 
 | Category | Check | Test content | Main command(s) | Target SKUs / conditions |
 |---|---|---|---|---|
-| preflight | `software_versions` | Driver, firmware and installed software versions | `nvidia-smi --query-gpu=driver_version,vbios_version --format=csv,noheader`; configured `nvcc --version`; `ofed_info -s`; `dcgmi --version`; `ibv_devinfo --version`; `nvidia-fabricmanager --version` when required by the SKU | All |
-| preflight | `oca_version` | Oracle Cloud Agent package version on each host; configurable minimum version | `cat /etc/os-release`; `rpm -q`, `dpkg-query`, and `snap list` for `oracle-cloud-agent` | All; Linux package installations; missing or uncomparable versions WARN |
-| preflight | `numa_topology` | CPU and memory NUMA topology | `numactl --hardware` | All |
-| preflight | `ssh_connectivity` | SSH access and launcher-to-peer connectivity | `hostname` over SSH; `ssh -o BatchMode=yes -o ConnectTimeout=10 -- <peer> hostname` from launcher | All; multi-host |
+| onboarding | `software_versions` | Driver, firmware and installed software versions | `nvidia-smi --query-gpu=driver_version,vbios_version --format=csv,noheader`; configured `nvcc --version`; `ofed_info -s`; `dcgmi --version`; `ibv_devinfo --version`; `nvidia-fabricmanager --version` when required by the SKU | All |
+| onboarding | `oca_version` | Oracle Cloud Agent package version on each host; configurable minimum version | `cat /etc/os-release`; `rpm -q`, `dpkg-query`, and `snap list` for `oracle-cloud-agent` | All; Linux package installations; missing or uncomparable versions WARN |
+| onboarding | `numa_topology` | CPU and memory NUMA topology | `numactl --hardware` | All |
+| onboarding | `ssh_connectivity` | SSH access and launcher-to-peer connectivity | `hostname` over SSH; `ssh -o BatchMode=yes -o ConnectTimeout=10 -- <peer> hostname` from launcher | All; multi-host |
 
 ### GPU Validation
 
 | Category | Check | Test content | Main command(s) | Target SKUs / conditions |
 |---|---|---|---|---|
-| preflight | `nvidia_smi` | GPU inventory, driver, memory and ECC mode | `nvidia-smi --query-gpu=index,name,driver_version,memory.total,ecc.mode.current --format=csv,noheader,nounits`; `nvidia-smi --query-gpu=compute_cap --format=csv,noheader` | All |
-| preflight | `gpu_topology` | GPU and NIC topology inventory | `nvidia-smi topo -m` | All |
-| preflight | `numa_affinity` | GPU CPU/NUMA affinity reported by the driver | `nvidia-smi topo -m` CPU/NUMA affinity columns | All; warns when the driver does not expose affinity |
-| preflight | `pcie_link` | GPU PCIe link status and negotiated characteristics | `nvidia-smi -q` | All |
-| preflight | `nvlink` | GPU NVLink status | `nvidia-smi nvlink -s` | A100, H100, H200, B200, GB200 and GB300 with current `nvlink` flags; others SKIP |
-| preflight | `fabricmanager` | Fabric Manager service state | `systemctl is-active nvidia-fabricmanager` | A100, H100, H200, B200, GB200, B300, GB300; others SKIP |
-| preflight | `kernel_xid` | NVIDIA Xid events in the current boot log | `journalctl -k --no-pager -b` | All |
-| preflight | `ecc_remap` | ECC errors, retired pages and row remapping | `nvidia-smi -q -d ECC,REMAP,RETIRED_PAGES` | All |
-| preflight | `clocks_throttle` | GPU hardware slowdown, thermal and power-brake events | `nvidia-smi --query-gpu=index,clocks_event_reasons.active --format=csv,noheader` | All |
+| onboarding | `nvidia_smi` | GPU inventory, driver, memory and ECC mode | `nvidia-smi --query-gpu=index,name,driver_version,memory.total,ecc.mode.current --format=csv,noheader,nounits`; `nvidia-smi --query-gpu=compute_cap --format=csv,noheader` | All |
+| onboarding | `gpu_topology` | GPU and NIC topology inventory | `nvidia-smi topo -m` | All |
+| onboarding | `numa_affinity` | GPU CPU/NUMA affinity reported by the driver | `nvidia-smi topo -m` CPU/NUMA affinity columns | All; warns when the driver does not expose affinity |
+| onboarding | `pcie_link` | GPU PCIe link status and negotiated characteristics | `nvidia-smi -q` | All |
+| onboarding | `nvlink` | GPU NVLink status | `nvidia-smi nvlink -s` | A100, H100, H200, B200, GB200 and GB300 with current `nvlink` flags; others SKIP |
+| onboarding | `fabricmanager` | Fabric Manager service state | `systemctl is-active nvidia-fabricmanager` | A100, H100, H200, B200, GB200, B300, GB300; others SKIP |
+| onboarding | `kernel_xid` | NVIDIA Xid events in the current boot log | `journalctl -k --no-pager -b` | All |
+| onboarding | `ecc_remap` | ECC errors, retired pages and row remapping | `nvidia-smi -q -d ECC,REMAP,RETIRED_PAGES` | All |
+| onboarding | `clocks_throttle` | GPU hardware slowdown, thermal and power-brake events | `nvidia-smi --query-gpu=index,clocks_event_reasons.active --format=csv,noheader` | All |
 | diagnostics | `dcgmi` | DCGM diagnostic suite | `dcgmi diag -r <level> -j` | All |
 | bandwidth | `babelstream` | GPU memory bandwidth workloads | `cuda-stream --device <gpu>` | All |
 | bandwidth | `nvbandwidth` | Configured GPU memory and interconnect bandwidth workloads | `nvbandwidth -t <configured-test>`; optional `mpirun` for multi-node | All have test names; multi-node is GB300 only and requires at least two hosts. See build caveat below. |
@@ -280,10 +280,10 @@ The Category column retains the CLI registry category.
 
 | Category | Check | Test content | Main command(s) | Target SKUs / conditions |
 |---|---|---|---|---|
-| preflight | `network_mode` | Detect or confirm the OCI RDMA network mode | `curl -fsSL --max-time <seconds> -H 'Authorization: Bearer Oracle' <IMDS-host-URL>` | All |
+| onboarding | `network_mode` | Detect or confirm the OCI RDMA network mode | `curl -fsSL --max-time <seconds> -H 'Authorization: Bearer Oracle' <IMDS-host-URL>` | All |
 | diagnostics | `nic_inventory` | NIC carrier, negotiated speed and optional expected LLDP peer | `ethtool <interface>`; optional `lldpcli` | All; enable and configure interfaces; LLDP requires a host agent and switch advertisements |
-| preflight | `rdma_iface` | Active RDMA devices, netdevs and multiplanar VRF bindings | `rdma link`; `ip -j -d link show` in multiplanar mode | All; requires suitable RDMA devices |
-| preflight | `rdma_link` | Active RDMA devices and VRF bindings | Same as `rdma_iface` (compatibility alias) | All; requires suitable RDMA devices |
+| onboarding | `rdma_iface` | Active RDMA devices, netdevs and multiplanar VRF bindings | `rdma link`; `ip -j -d link show` in multiplanar mode | All; requires suitable RDMA devices |
+| onboarding | `rdma_link` | Active RDMA devices and VRF bindings | Same as `rdma_iface` (compatibility alias) | All; requires suitable RDMA devices |
 | diagnostics | `network_ping` | Configured local or cross-host IP paths and packet loss, optionally sampled | `ping` with configured source, family and optional VRF | All; enable and configure paths; ICMP and routing must be allowed |
 | rdma | `gpudirect_rdma` | GPUDirect RDMA prerequisites | `lsmod`; `ib_write_bw --help` | All; requires GPUDirect RDMA prerequisites |
 | diagnostics | `tcp_bandwidth` | Frontend or backend TCP throughput | `iperf3` client with source binding and optional VRF | All; enable and configure paths and running target servers |
@@ -310,8 +310,8 @@ The Category column retains the CLI registry category.
 |---|---|---|---|---|
 | nccl | `nccl_local_alltoall` | Single-host NCCL all-to-all bandwidth | `alltoall_perf -b 8 -e 8G -f 2 -g <gpu-count>` | All; local host |
 | nccl | `nccl_local_allreduce` | Single-host NCCL all-reduce bandwidth | `all_reduce_perf -b 8 -e 8G -f 2 -g <gpu-count>` | All; local host |
-| preflight | `placement` | GPU memory fabric and deployment-group placement | IMDS `curl` as in `network_mode`; select hosts from returned or configured inventory | All; multi-host |
-| preflight | `imex` | IMEX service and configured multi-host membership | `cat /etc/nvidia-imex/nodes_config.cfg`; `systemctl is-active nvidia-imex`; IMDS `curl` | GB200, GB300; multi-host |
+| onboarding | `placement` | GPU memory fabric and deployment-group placement | IMDS `curl` as in `network_mode`; select hosts from returned or configured inventory | All; multi-host |
+| onboarding | `imex` | IMEX service and configured multi-host membership | `cat /etc/nvidia-imex/nodes_config.cfg`; `systemctl is-active nvidia-imex`; IMDS `curl` | GB200, GB300; multi-host |
 | nccl | `nccl_allreduce` | Multi-host NCCL all-reduce bandwidth | `mpirun [host, rank and environment options] all_reduce_perf -b 1G -e 16G -f 2 -g 1 -n 50` | All; multi-host |
 | nccl | `nccl_alltoall` | Multi-host NCCL all-to-all bandwidth | `mpirun [host, rank and environment options] alltoall_perf -b 1G -e 16G -f 2 -g 1 -n 50` | All; multi-host |
 
@@ -343,8 +343,8 @@ The short profile summary is:
 
 | Level | Purpose |
 |---|---|
-| `ubuntu_basic` | Complete Ubuntu baseline matrix, including DCGM r2. |
-| `ubuntu_extended` | Ubuntu baseline plus deeper GPU, RDMA, network and cabling checks; DCGM r3. |
+| `ubuntu_basic` | Handover-manual onboarding checks for topology, GPU, NUMA, RDMA, NCCL, local NVMe, bandwidth, stress and DCGM. |
+| `ubuntu_extended` | Manual-aligned onboarding plus project-specific BOM, service, kernel, PCIe, NVLink, clock, SSH, RDMA and network diagnostics. |
 | `custom_image_basic` | Image/tool gates followed by `ubuntu_basic`. |
 | `custom_image_extended` | Image/tool gates followed by `ubuntu_extended`. |
 
@@ -363,7 +363,7 @@ The OCI shape name never selects the network mode. In auto mode, target IMDS
 `rdmaFabricData.planes` determines it: 4 means multiplanar; absent/1 means
 single-plane. Unreachable IMDS uses `network.fallback_mode` and reports WARN.
 `--network-mode` or `network.mode` overrides detection, while the `network_mode`
-preflight checks reachable IMDS for conflicts. A failed mode preflight blocks
+onboarding checks reachable IMDS for conflicts. A failed mode onboarding blocks
 workloads. Dry-run prints discovery placeholders and uses the explicit mode or
 fallback; pass `--network-mode` to preview the desired commands.
 
@@ -601,7 +601,7 @@ def parse_persistence(text: str) -> dict:
     return {'modes': [line.strip() for line in text.splitlines() if line.strip()]}
 
 # gputest/checks.py (uses existing Result, RunContext, check and parsers imports)
-@check('persistence', category='preflight')
+@check('persistence', category='onboarding')
 def persistence(ctx: RunContext) -> Result:
     cfg = ctx.config['persistence']
     rr = ctx.run([ctx.config['tools']['nvidia_smi'],

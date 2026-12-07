@@ -1,0 +1,3 @@
+critical_warning                    : 0
+media_errors                        : 0
+num_err_log_entries                 : 0

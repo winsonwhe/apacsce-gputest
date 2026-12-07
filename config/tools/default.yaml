@@ -54,3 +54,4 @@ tools:
   free: free
   lspci: lspci
   nvme: nvme
+  lsblk: lsblk

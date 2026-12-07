@@ -4,8 +4,8 @@ Levels use an environment prefix and a validation depth. `extended` adds checks 
 
 | Level | Checks included | Use |
 |---|---|---|
-| `ubuntu_basic` | The complete baseline matrix: topology, board health, RDMA/NCCL, GPU and memory checks, DCGM r2, and low-cost health checks | Baseline validation on the Ubuntu image |
-| `ubuntu_extended` | `ubuntu_basic` plus RDMA read/send, 20-minute `gpu_burn`, IP/TCP/network inventory, mis-cabling and link-flapping checks; DCGM r3 | Deeper fabric and host validation |
+| `ubuntu_basic` | The onboarding checks documented by the GB300 multiplanar and single-plane handover manuals: topology, GPU, NUMA, RDMA, NCCL, local NVMe, GPU bandwidth, stress and DCGM checks | Manual-aligned host handover validation |
+| `ubuntu_extended` | `ubuntu_basic` plus project-specific BOM, service, kernel, PCIe, NVLink, clock, SSH, RDMA read/send, burn and network diagnostics | Deeper host and fabric validation |
 | `custom_image_basic` | `image_inventory` and `tool_inventory`, then `ubuntu_basic` | Gate and baseline validation for a customer image |
 | `custom_image_extended` | `image_inventory` and `tool_inventory`, then `ubuntu_extended` | Gate and extended validation for a customer image |
 

@@ -4,8 +4,8 @@
 
 | 级别 | 包含内容 | 用途 |
 |---|---|---|
-| `ubuntu_basic` | 完整基础矩阵：拓扑、板载健康、RDMA/NCCL、GPU 与内存、DCGM r2，以及低成本健康检查 | Ubuntu 镜像基线验证 |
-| `ubuntu_extended` | 在 `ubuntu_basic` 上增加 RDMA read/send、20 分钟 `gpu_burn`、IP/TCP/网卡、错缆和链路抖动检查；DCGM r3 | 更深入的 fabric 和主机验证 |
+| `ubuntu_basic` | 与 GB300 多平面和单平面交付手册对齐的 onboarding 检查：拓扑、GPU、NUMA、RDMA、NCCL、本地 NVMe、GPU 带宽、压力和 DCGM | 手册对齐的主机交付验证 |
+| `ubuntu_extended` | 在 `ubuntu_basic` 上增加项目专用 BOM、服务、内核、PCIe、NVLink、时钟、SSH、RDMA read/send、burn 和网络诊断 | 更深入的主机和 fabric 验证 |
 | `custom_image_basic` | `image_inventory`、`tool_inventory` 镜像门禁，加 `ubuntu_basic` | 客户镜像门禁和基线验证 |
 | `custom_image_extended` | `image_inventory`、`tool_inventory` 镜像门禁，加 `ubuntu_extended` | 客户镜像门禁和扩展验证 |
 

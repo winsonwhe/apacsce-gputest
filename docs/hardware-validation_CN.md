@@ -10,7 +10,11 @@
 |---|---|---|
 | 网络与放置 | `network_mode` | IMDS 可访问性和 schema；`rdmaFabricData.planes` 的取值；自动检测、`network.mode` 覆盖和非 OCI 回退；混合模式是否被拒绝。 |
 | GPU 清单 | `nvidia_smi` | GPU 数量、型号、显存、驱动最低版本、ECC 字段可用性和 SKU 的部分主机策略；确认 B300/GB300 区分及 CUDA 最低版本配置。 |
-| SKU rack BOM | `bom_inventory` | 使用只读 `lscpu`、`free`、`lspci` 和 `nvme`，校验已启用 SKU 的 BOM；在 `config/skus/<sku>.yaml` 添加或修改 `bom`，未启用或不完整时报告 SKIP/WARN。 |
+| CPU inventory | `cpu_inventory` | 使用只读 `lscpu` 校验 CPU 插槽和逻辑 CPU 数量。 |
+| Memory inventory | `memory_inventory` | 使用只读 `free -b` 校验系统内存。 |
+| NIC BOM inventory | `bom_nic_inventory` | 使用只读 `lspci -D` 校验 RDMA、主机和 Smart NIC 数量及速率。 |
+| Local NVMe | `local_nvme` | 使用 `lsblk`、`nvme list` 和 `nvme smart-log` 校验设备、容量、磁盘类型及 SMART 媒体/控制器错误。 |
+| Rack capacity | `rack_capacity` | 校验单个机架允许选择的主机数量。 |
 | GPU 健康 | `kernel_xid`、`ecc_remap`、`pcie_link`、`nvlink`、`clocks_throttle` | 驱动输出格式、Xid 和 ECC/行重映射解释、PCIe 代际/宽度及 AER 计数、NVLink 状态/错误计数和时钟事件掩码。时钟检查是快照，不能证明没有瞬态事件。 |
 | 拓扑与亲和性 | `gpu_topology`、`numa_topology`、`numa_affinity` | GPU/NIC 枚举、拓扑表头、CPU/NUMA 亲和性列、实际有 CPU 和内存的 NUMA 节点、0 MB 节点，以及 x86 或 Grace 布局。设备存在不等于带宽或亲和性正确。 |
 | 软件与服务 | `software_versions`、`oca_version`、`fabricmanager` | 驱动、CUDA、VBIOS、OFED/NIC、DCGM、OCA 以及适用时 Fabric Manager 的版本；包管理器输出；服务名称、权限和故障行为。应按实际镜像校准最低版本。 |

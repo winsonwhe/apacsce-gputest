@@ -11,25 +11,29 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 
 | 类别 | 检查 | 内容与主要命令 | 条件 |
 |---|---|---|---|
-| preflight | `software_versions` | 驱动、固件和软件版本；`nvidia-smi`、配置的 `nvcc`、`ofed_info`、`dcgmi`、`ibv_devinfo`；仅在机型要求时检查 `nvidia-fabricmanager` | 全部 |
-| preflight | `bom_inventory` | 按 SKU 配置校验 CPU、内存、网卡和 NVMe BOM；GB300 示例包含 2×72 核 Grace CPU、1 TB 内存、CX8/CX7/BlueField 网卡和 4 个 7.68 TB NVMe；命令：`lscpu`、`free -b`、`lspci -D`、`nvme list` | 在 `config/skus/<sku>.yaml` 设置 `bom.enabled: true` 后启用；未配置时 SKIP |
-| preflight | `oca_version` | Oracle Cloud Agent 软件包版本；检查 `/etc/os-release` 和软件包管理器 | 全部；未发现或无法比较的版本为 WARN |
-| preflight | `numa_topology` | CPU 和内存 NUMA 拓扑；`numactl --hardware` | 全部 |
-| preflight | `ssh_connectivity` | SSH 访问和启动端到其他主机的连接 | 全部；多主机 |
+| onboarding | `software_versions` | 驱动、固件和软件版本；`nvidia-smi`、配置的 `nvcc`、`ofed_info`、`dcgmi`、`ibv_devinfo`；仅在机型要求时检查 `nvidia-fabricmanager` | 全部 |
+| onboarding | `cpu_inventory` | 按 SKU 配置校验 CPU 插槽和逻辑 CPU 数量；命令：`lscpu` | 设置 `bom.enabled: true` 后启用 |
+| onboarding | `memory_inventory` | 按 SKU 配置校验系统内存；命令：`free -b` | 设置 `bom.enabled: true` 后启用 |
+| onboarding | `bom_nic_inventory` | 按 SKU 配置校验 RDMA、主机和 Smart NIC 的数量及速率；命令：`lspci -D` | 设置 `bom.enabled: true` 后启用 |
+| onboarding | `local_nvme` | 校验本地 NVMe 设备、容量、磁盘类型及 SMART 媒体/控制器错误；命令：`lsblk`、`nvme list`、`nvme smart-log` | 设置 `bom.enabled: true` 后启用 |
+| onboarding | `rack_capacity` | 校验单个机架的主机数量上限 | 配置 `bom.rack_max_hosts` 后启用 |
+| onboarding | `oca_version` | Oracle Cloud Agent 软件包版本；检查 `/etc/os-release` 和软件包管理器 | 全部；未发现或无法比较的版本为 WARN |
+| onboarding | `numa_topology` | CPU 和内存 NUMA 拓扑；`numactl --hardware` | 全部 |
+| onboarding | `ssh_connectivity` | SSH 访问和启动端到其他主机的连接 | 全部；多主机 |
 
 ### GPU 验证
 
 | 类别 | 检查 | 内容与主要命令 | 条件 |
 |---|---|---|---|
-| preflight | `nvidia_smi` | GPU、驱动、显存、ECC 模式和计算能力；`nvidia-smi --query-gpu` | 全部 |
-| preflight | `gpu_topology` | GPU 和 NIC 拓扑；`nvidia-smi topo -m` | 全部 |
-| preflight | `numa_affinity` | 驱动报告的 GPU CPU/NUMA 亲和性；`nvidia-smi topo -m` | 全部；未提供时 WARN |
-| preflight | `pcie_link` | GPU PCIe 链路状态和协商参数；`nvidia-smi -q` | 全部 |
-| preflight | `nvlink` | NVLink 状态；`nvidia-smi nvlink -s` | 当前配置支持 A100、H100、H200、B200、GB200、GB300；其他 SKIP |
-| preflight | `fabricmanager` | Fabric Manager 服务状态；`systemctl is-active nvidia-fabricmanager` | A100、H100、H200、B200、GB200、B300、GB300；其他 SKIP |
-| preflight | `kernel_xid` | 本次启动的内核日志中的 NVIDIA Xid；`journalctl -k --no-pager -b` | 全部 |
-| preflight | `ecc_remap` | ECC 错误、退役页面和行重映射；`nvidia-smi -q -d ECC,REMAP,RETIRED_PAGES` | 全部 |
-| preflight | `clocks_throttle` | GPU 硬件降速、温度和电源制动事件；查询 `clocks_event_reasons.active` | 全部 |
+| onboarding | `nvidia_smi` | GPU、驱动、显存、ECC 模式和计算能力；`nvidia-smi --query-gpu` | 全部 |
+| onboarding | `gpu_topology` | GPU 和 NIC 拓扑；`nvidia-smi topo -m` | 全部 |
+| onboarding | `numa_affinity` | 驱动报告的 GPU CPU/NUMA 亲和性；`nvidia-smi topo -m` | 全部；未提供时 WARN |
+| onboarding | `pcie_link` | GPU PCIe 链路状态和协商参数；`nvidia-smi -q` | 全部 |
+| onboarding | `nvlink` | NVLink 状态；`nvidia-smi nvlink -s` | 当前配置支持 A100、H100、H200、B200、GB200、GB300；其他 SKIP |
+| onboarding | `fabricmanager` | Fabric Manager 服务状态；`systemctl is-active nvidia-fabricmanager` | A100、H100、H200、B200、GB200、B300、GB300；其他 SKIP |
+| onboarding | `kernel_xid` | 本次启动的内核日志中的 NVIDIA Xid；`journalctl -k --no-pager -b` | 全部 |
+| onboarding | `ecc_remap` | ECC 错误、退役页面和行重映射；`nvidia-smi -q -d ECC,REMAP,RETIRED_PAGES` | 全部 |
+| onboarding | `clocks_throttle` | GPU 硬件降速、温度和电源制动事件；查询 `clocks_event_reasons.active` | 全部 |
 | diagnostics | `dcgmi` | DCGM 诊断；`dcgmi diag -r <level> -j` | 全部 |
 | bandwidth | `babelstream` | GPU 内存带宽；`cuda-stream --device <gpu>` | 全部 |
 | bandwidth | `nvbandwidth` | 配置的 GPU 内存和互连带宽；`nvbandwidth -t <configured-test>` | 多节点仅 GB300 且至少两台主机；见下方构建限制 |
@@ -40,9 +44,9 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 
 | 类别 | 检查 | 内容与主要命令 | 条件 |
 |---|---|---|---|
-| preflight | `network_mode` | 通过 IMDS 检测或确认 OCI RDMA 网络模式 | 全部 |
+| onboarding | `network_mode` | 通过 IMDS 检测或确认 OCI RDMA 网络模式 | 全部 |
 | diagnostics | `nic_inventory` | 网卡载波、协商速率及可选 LLDP 对端；`ethtool`、`lldpcli` | 需启用并配置接口；LLDP 需要主机代理和交换机通告 |
-| preflight | `rdma_iface`、`rdma_link` | 活动 RDMA 设备、网络接口和多平面 VRF 绑定；`rdma link`、`ip -j -d link show`；后者为兼容别名 | 需合适的 RDMA 设备 |
+| onboarding | `rdma_iface`、`rdma_link` | 活动 RDMA 设备、网络接口和多平面 VRF 绑定；`rdma link`、`ip -j -d link show`；后者为兼容别名 | 需合适的 RDMA 设备 |
 | diagnostics | `network_ping` | 配置的本地或跨主机 IP 路径和丢包，可选采样；`ping` | 需配置路径并允许 ICMP 和路由 |
 | rdma | `gpudirect_rdma` | GPUDirect RDMA 前提条件；`lsmod`、`ib_write_bw --help` | 需满足 GPUDirect RDMA 前提条件 |
 | diagnostics | `tcp_bandwidth` | 前端或后端 TCP 吞吐；`iperf3` | 需配置路径并启动目标服务器 |
@@ -65,8 +69,8 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 | 类别 | 检查 | 内容与主要命令 | 条件 |
 |---|---|---|---|
 | nccl | `nccl_local_alltoall`、`nccl_local_allreduce` | 单机 NCCL 集合通信带宽；`alltoall_perf`、`all_reduce_perf` | 本地主机 |
-| preflight | `placement` | GPU 内存 fabric 和部署组位置；IMDS 查询或配置的清单 | 多主机 |
-| preflight | `imex` | IMEX 服务和多主机成员；节点配置文件、`systemctl`、IMDS | GB200、GB300；多主机 |
+| onboarding | `placement` | GPU 内存 fabric 和部署组位置；IMDS 查询或配置的清单 | 多主机 |
+| onboarding | `imex` | IMEX 服务和多主机成员；节点配置文件、`systemctl`、IMDS | GB200、GB300；多主机 |
 | nccl | `nccl_allreduce`、`nccl_alltoall` | 多主机 NCCL 集合通信带宽；通过 `mpirun` 运行 nccl-tests | 多主机 |
 
 `nvbandwidth.cuda_arch` 目前只列出 A10、B300 和 GB300；其他 SKU 即使已安装二进制文件，也需先在 `config/ 中添加架构。GB300 配置了 `nvlink: true`；B300 的部署相关 NVLink 行为尚待验证，因此跳过。多平面 RDMA 的 perftest 命令加上配置的 `ip vrf exec <vrf> numactl -N <node>` 前缀，并使用配置的 IPv6/GID 选项。

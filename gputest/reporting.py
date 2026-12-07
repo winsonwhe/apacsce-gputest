@@ -109,8 +109,8 @@ def _signature(ctx, result):
     for key in ('repository', 'source_dir', 'build_if_missing', 'build_timeout_s',
                 'baseline_threshold_pct', 'baseline_tolerance_pct'):
         options.pop(key, None)
-    if result.name == 'gpu_burn':
-        options['effective_duration_s'] = ctx.burn_duration_s()
+    if result.name in ('gpu_burn', 'gpu_fryer'):
+        options['effective_duration_s'] = ctx.burn_duration_s(result.name)
     scale = len(result.metrics.get('nodes', ctx.nodes)) or 1
     identity = {'sku': ctx.sku, 'mode': ctx.network_mode, 'scale': scale,
                 'gpu_count': ctx.sku_config()['gpu_count'], 'level': ctx.config.get('_level'),

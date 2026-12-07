@@ -240,6 +240,44 @@ def parse_nvme_list(text: str) -> list[dict]:
     return rows
 
 
+def parse_lsblk_nvme(text: str) -> list[dict]:
+    """Parse ``lsblk -d -o NAME,MODEL,SIZE,ROTA,TYPE`` NVMe rows."""
+    rows = []
+    for line in text.splitlines():
+        parts = line.split()
+        if not parts or not re.match(r'nvme\d+n\d+', parts[0]):
+            continue
+        rows.append({
+            'device': '/dev/' + parts[0],
+            'model': ' '.join(parts[1:-3]) if len(parts) >= 5 else '',
+            'size': parts[-3] if len(parts) >= 3 else '',
+            'rota': parts[-2] if len(parts) >= 2 else '',
+            'type': parts[-1] if parts else '',
+        })
+    return rows
+
+
+def parse_nvme_smart_log(text: str) -> dict:
+    """Parse NVMe SMART counters relevant to media/controller health."""
+    result = {}
+    aliases = {
+        'critical_warning': 'critical_warning',
+        'media_errors': 'media_errors',
+        'num_err_log_entries': 'num_err_log_entries',
+        'num_err_log_entries': 'num_err_log_entries',
+    }
+    for line in text.splitlines():
+        if ':' not in line:
+            continue
+        key, value = (part.strip() for part in line.split(':', 1))
+        normalized = re.sub(r'[^a-z0-9]+', '_', key.lower()).strip('_')
+        normalized = aliases.get(normalized, normalized)
+        match = re.search(r'-?\d+', value)
+        if normalized in ('critical_warning', 'media_errors', 'num_err_log_entries') and match:
+            result[normalized] = int(match[0])
+    return result
+
+
 def parse_nvbandwidth(text: str, test_name: str) -> dict:
     """Read SUM output and waived tests from nvbandwidth."""
     rows, total, waived_reason = [], None, None

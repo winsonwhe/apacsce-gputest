@@ -93,7 +93,7 @@ def _devices(ctx, nodes):
     return found
 
 
-@check('rdma_iface', category='preflight')
+@check('rdma_iface', category='onboarding')
 def rdma_iface(ctx: RunContext) -> Result:
     nodes = ctx.nodes or [None]
     devices = _devices(ctx, nodes)
@@ -395,7 +395,7 @@ def nccl_alltoall(ctx: RunContext) -> Result:
     return _nccl(ctx, 'alltoall')
 
 
-@check('imex', category='preflight', skus=['gb200', 'gb300'], requires_multi_host=True)
+@check('imex', category='onboarding', skus=['gb200', 'gb300'], requires_multi_host=True)
 def imex(ctx: RunContext, nodes=None, inventory=None) -> Result:
     """Validate existing per-GMF membership; never configure/restart across racks.
 
@@ -431,7 +431,7 @@ def imex(ctx: RunContext, nodes=None, inventory=None) -> Result:
                   {'members': members}, _raw='\n'.join(raw))
 
 
-@check('network_mode', category='preflight')
+@check('network_mode', category='onboarding')
 def network_mode(ctx: RunContext) -> Result:
     inventory = _inventory(ctx)
     expected = ctx.config['network']['expected_planes'][ctx.network_mode]
@@ -448,7 +448,7 @@ def network_mode(ctx: RunContext) -> Result:
                   {'hosts': {str(n): v for n, v in inventory.items()}})
 
 
-@check('placement', category='preflight', requires_multi_host=True)
+@check('placement', category='onboarding', requires_multi_host=True)
 def placement(ctx: RunContext) -> Result:
     inventory = _inventory(ctx)
     count = ctx.node_count if ctx.node_count is not None else len(ctx.nodes)

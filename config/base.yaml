@@ -1,20 +1,25 @@
 level_settings:
   basic:
     burn_duration_s: 120
-    description: 'Ubuntu image baseline: preflight, GPU health, bandwidth, RDMA, NCCL
-      and DCGM r2.'
+    gpu_fryer_duration_s: 60
+    description: 'Manual-aligned onboarding: topology, GPU, NUMA, RDMA, NCCL, local NVMe,
+      bandwidth, stress and DCGM.'
   extended:
     burn_duration_s: 1200
-    description: 'Ubuntu image extended validation: basic plus deeper GPU, RDMA, network
-      and cabling checks; DCGM r3.'
+    gpu_fryer_duration_s: 300
+    description: 'Manual-aligned onboarding plus project-specific BOM, service, kernel,
+      PCIe, NVLink, clock, SSH, RDMA and network diagnostics.'
   custom_image_basic:
     burn_duration_s: 120
+    gpu_fryer_duration_s: 60
     description: Custom image gate plus the Ubuntu basic validation set.
   custom_image_extended:
     burn_duration_s: 1200
+    gpu_fryer_duration_s: 300
     description: Custom image gate plus the Ubuntu extended validation set.
   standard:
     burn_duration_s: 1200
+    gpu_fryer_duration_s: 300
     description: Deprecated alias for ubuntu_extended.
 baseline:
   tolerance_pct: 20
@@ -511,20 +516,17 @@ troubleshooting:
     before recalibrating on known-good hardware.
 levels:
   ubuntu_basic: &id004
-  - bom_inventory
   - network_mode
   - placement
   - nvidia_smi
   - software_versions
-  - oca_version
   - numa_topology
   - numa_affinity
   - rdma_iface
   - rdma_link
   - gpu_topology
-  - fabricmanager
   - imex
-  - ssh_connectivity
+  - local_nvme
   - rdma_bw
   - gpudirect_rdma
   - gdr_perf
@@ -537,26 +539,18 @@ levels:
   - nvbandwidth
   - babelstream
   - dcgmi
-  - kernel_xid
-  - ecc_remap
-  - pcie_link
-  - nvlink
-  - clocks_throttle
   ubuntu_extended: &id005
-  - bom_inventory
   - network_mode
   - placement
   - nvidia_smi
   - software_versions
-  - oca_version
   - numa_topology
   - numa_affinity
   - rdma_iface
   - rdma_link
   - gpu_topology
-  - fabricmanager
   - imex
-  - ssh_connectivity
+  - local_nvme
   - rdma_bw
   - gpudirect_rdma
   - gdr_perf
@@ -569,6 +563,13 @@ levels:
   - nvbandwidth
   - babelstream
   - dcgmi
+  - cpu_inventory
+  - memory_inventory
+  - bom_nic_inventory
+  - rack_capacity
+  - oca_version
+  - fabricmanager
+  - ssh_connectivity
   - kernel_xid
   - ecc_remap
   - pcie_link
@@ -585,20 +586,17 @@ levels:
   custom_image_basic: &id007
   - image_inventory
   - tool_inventory
-  - bom_inventory
   - network_mode
   - placement
   - nvidia_smi
   - software_versions
-  - oca_version
   - numa_topology
   - numa_affinity
   - rdma_iface
   - rdma_link
   - gpu_topology
-  - fabricmanager
   - imex
-  - ssh_connectivity
+  - local_nvme
   - rdma_bw
   - gpudirect_rdma
   - gdr_perf
@@ -611,28 +609,20 @@ levels:
   - nvbandwidth
   - babelstream
   - dcgmi
-  - kernel_xid
-  - ecc_remap
-  - pcie_link
-  - nvlink
-  - clocks_throttle
   custom_image_extended: &id008
   - image_inventory
   - tool_inventory
-  - bom_inventory
   - network_mode
   - placement
   - nvidia_smi
   - software_versions
-  - oca_version
   - numa_topology
   - numa_affinity
   - rdma_iface
   - rdma_link
   - gpu_topology
-  - fabricmanager
   - imex
-  - ssh_connectivity
+  - local_nvme
   - rdma_bw
   - gpudirect_rdma
   - gdr_perf
@@ -645,6 +635,13 @@ levels:
   - nvbandwidth
   - babelstream
   - dcgmi
+  - cpu_inventory
+  - memory_inventory
+  - bom_nic_inventory
+  - rack_capacity
+  - oca_version
+  - fabricmanager
+  - ssh_connectivity
   - kernel_xid
   - ecc_remap
   - pcie_link

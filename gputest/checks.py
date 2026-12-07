@@ -12,10 +12,10 @@ from gputest import multihost_checks, optional_checks, parsers  # noqa: F401
 from gputest.core import Result, RunContext, check
 
 # ---------------------------------------------------------------------------
-# preflight
+# onboarding
 # ---------------------------------------------------------------------------
 
-@check("nvidia_smi", category="preflight")
+@check("nvidia_smi", category="onboarding")
 def nvidia_smi(ctx: RunContext) -> Result:
     """Verify GPU count, model, driver, memory size, ECC state."""
     sku = ctx.sku_config()
@@ -126,7 +126,7 @@ def nvidia_smi(ctx: RunContext) -> Result:
     )
 
 
-@check("ssh_connectivity", category="preflight", requires_multi_host=True)
+@check("ssh_connectivity", category="onboarding", requires_multi_host=True)
 def ssh_connectivity(ctx: RunContext) -> Result:
     """Check controller->targets and launcher->peers, in parallel through run()."""
     tools = ctx.config['tools']
@@ -147,7 +147,7 @@ def ssh_connectivity(ctx: RunContext) -> Result:
                   {'nodes_checked': len(ctx.nodes), 'failed_links': failed}, _raw=raw)
 
 
-@check("fabricmanager", category="preflight")
+@check("fabricmanager", category="onboarding")
 def fabricmanager(ctx: RunContext) -> Result:
     """Check nvidia-fabricmanager when required by the configured GPU fabric."""
     if not ctx.sku_config().get("fabricmanager_required", False):
@@ -170,7 +170,7 @@ def fabricmanager(ctx: RunContext) -> Result:
     )
 
 
-@check("numa_topology", category="preflight")
+@check("numa_topology", category="onboarding")
 def numa_topology(ctx: RunContext) -> Result:
     """Verify the configured minimum NUMA nodes have CPU and memory."""
     rr = ctx.run([ctx.config["tools"]["numactl"], "--hardware"], mock_fixture=f"numactl_{ctx.sku}.txt")
@@ -191,99 +191,184 @@ def numa_topology(ctx: RunContext) -> Result:
                   metrics=metrics, _raw=rr.stdout)
 
 
-@check('bom_inventory', category='preflight')
-def bom_inventory(ctx: RunContext) -> Result:
-    """Validate a SKU's configured BOM from read-only host inventories."""
-    bom = ctx.sku_config().get('bom', {})
+def _bom_config(ctx: RunContext) -> dict:
+    return ctx.sku_config().get('bom', {})
+
+
+def _bom_skip(ctx: RunContext, name: str) -> Result | None:
+    bom = _bom_config(ctx)
     if not bom or not bom.get('enabled', False):
-        return Result('bom_inventory', 'SKIP',
+        return Result(name, 'SKIP',
                       f'no BOM configured for SKU {ctx.sku!r}; set skus.{ctx.sku}.bom.enabled=true')
-    tools = ctx.config['tools']
-    raw, issues, warnings, metrics = [], [], [], {}
-    rack_limit = bom.get('rack_max_hosts')
-    metrics['rack_hosts_selected'] = len(ctx.nodes) or 1
-    metrics['rack_max_hosts'] = rack_limit
-    if rack_limit and metrics['rack_hosts_selected'] > rack_limit:
-        issues.append(f'rack hosts: expected at most {rack_limit}, selected {metrics["rack_hosts_selected"]}')
+    return None
 
-    def run(tool, args, fixture):
-        rr = ctx.run([tools[tool], *args], timeout=30, mock_fixture=fixture)
-        raw.append(f"$ {tools[tool]} {' '.join(args)}\n{rr.stdout}{rr.stderr}")
-        return rr
 
-    fixture_prefix = bom.get('fixture_prefix', ctx.sku)
-    cpu = run('lscpu', [], f'lscpu_{fixture_prefix}.txt')
-    mem = run('free', ['-b'], f'free_{fixture_prefix}.txt')
-    pci = run('lspci', ['-D'], f'lspci_{fixture_prefix}.txt')
-    nvme = run('nvme', ['list'], f'nvme_{fixture_prefix}.txt')
-    if ctx.dry_run:
-        return Result('bom_inventory', 'SKIP', 'dry-run: previewed CPU, memory, PCI and NVMe inventory', _raw='\n'.join(raw))
+def _bom_run(ctx: RunContext, tool: str, args: list[str], fixture: str, raw: list[str]):
+    rr = ctx.run([ctx.config['tools'][tool], *args], timeout=30, mock_fixture=fixture)
+    raw.append(f"$ {ctx.config['tools'][tool]} {' '.join(args)}\n{rr.stdout}{rr.stderr}")
+    return rr
 
-    if cpu.returncode == 0:
-        parsed = parsers.parse_lscpu(cpu.stdout)
-        metrics['cpu'] = {k: parsed[k] for k in ('sockets', 'cpus', 'cores_per_socket')}
-        for key, label in (('sockets', 'CPU sockets'), ('cpus', 'logical CPUs')):
-            expected = bom.get('cpu_sockets' if key == 'sockets' else 'cpu_cores_total')
-            if expected and parsed[key] is None:
-                warnings.append(f'{label}: value unavailable')
-            elif expected and parsed[key] != expected:
-                issues.append(f'{label}: expected {expected}, found {parsed[key]}')
-    else:
-        warnings.append('lscpu unavailable')
 
-    total_memory = parsers.parse_free_bytes(mem.stdout) if mem.returncode == 0 else None
-    metrics['memory_bytes'] = total_memory
-    expected_memory = bom.get('memory_bytes')
-    if total_memory is None:
-        warnings.append('total system memory unavailable')
-    elif expected_memory and total_memory < expected_memory * 0.95:
-        issues.append(f'memory: expected about {expected_memory} bytes, found {total_memory}')
+@check('cpu_inventory', category='onboarding')
+def cpu_inventory(ctx: RunContext) -> Result:
+    """Validate configured CPU socket and logical-CPU counts."""
+    if skipped := _bom_skip(ctx, 'cpu_inventory'):
+        return skipped
+    bom, raw = _bom_config(ctx), []
+    rr = _bom_run(ctx, 'lscpu', [], f"lscpu_{bom.get('fixture_prefix', ctx.sku)}.txt", raw)
+    if rr.skipped:
+        return Result('cpu_inventory', 'SKIP', 'dry-run', _raw=''.join(raw))
+    if rr.returncode:
+        return Result('cpu_inventory', 'WARN', 'lscpu unavailable', _raw=''.join(raw))
+    parsed = parsers.parse_lscpu(rr.stdout)
+    issues, warnings = [], []
+    expected = {'sockets': bom.get('cpu_sockets'), 'cpus': bom.get('cpu_cores_total')}
+    for key, label in (('sockets', 'CPU sockets'), ('cpus', 'logical CPUs')):
+        if not expected[key]:
+            continue
+        if parsed[key] is None:
+            warnings.append(f'{label}: value unavailable')
+        elif parsed[key] != expected[key]:
+            issues.append(f'{label}: expected {expected[key]}, found {parsed[key]}')
+    status = 'FAIL' if issues else ('WARN' if warnings else 'PASS')
+    return Result('cpu_inventory', status, '; '.join(issues + warnings) or 'CPU inventory matches configured BOM',
+                  {'cpu': {k: parsed[k] for k in ('sockets', 'cpus', 'cores_per_socket')}}, _raw=''.join(raw))
 
-    devices = parsers.parse_pci_devices(pci.stdout) if pci.returncode == 0 else []
-    metrics['pci_device_count'] = len(devices)
+
+@check('memory_inventory', category='onboarding')
+def memory_inventory(ctx: RunContext) -> Result:
+    """Validate configured system-memory capacity."""
+    if skipped := _bom_skip(ctx, 'memory_inventory'):
+        return skipped
+    bom, raw = _bom_config(ctx), []
+    rr = _bom_run(ctx, 'free', ['-b'], f"free_{bom.get('fixture_prefix', ctx.sku)}.txt", raw)
+    if rr.skipped:
+        return Result('memory_inventory', 'SKIP', 'dry-run', _raw=''.join(raw))
+    total = parsers.parse_free_bytes(rr.stdout) if rr.returncode == 0 else None
+    if total is None:
+        return Result('memory_inventory', 'WARN', 'total system memory unavailable', {'memory_bytes': None}, _raw=''.join(raw))
+    expected = bom.get('memory_bytes')
+    issues = [] if not expected or total >= expected * 0.95 else [f'memory: expected about {expected} bytes, found {total}']
+    return Result('memory_inventory', 'FAIL' if issues else 'PASS', '; '.join(issues) or 'memory inventory matches configured BOM',
+                  {'memory_bytes': total}, _raw=''.join(raw))
+
+
+@check('bom_nic_inventory', category='onboarding')
+def bom_nic_inventory(ctx: RunContext) -> Result:
+    """Validate configured RDMA, host, and Smart NIC BOM entries."""
+    if skipped := _bom_skip(ctx, 'bom_nic_inventory'):
+        return skipped
+    bom, raw = _bom_config(ctx), []
+    rr = _bom_run(ctx, 'lspci', ['-D'], f"lspci_{bom.get('fixture_prefix', ctx.sku)}.txt", raw)
+    if rr.skipped:
+        return Result('bom_nic_inventory', 'SKIP', 'dry-run', _raw=''.join(raw))
+    devices = parsers.parse_pci_devices(rr.stdout) if rr.returncode == 0 else []
     if not devices:
-        warnings.append('PCI inventory unavailable')
+        return Result('bom_nic_inventory', 'WARN', 'PCI inventory unavailable', _raw=''.join(raw))
+    issues, metrics = [], {'pci_device_count': len(devices)}
     for key, label in (('rdma_nic', 'CX8 RDMA NIC'), ('host_nic', 'CX7 host NIC'), ('smart_nic', 'BlueField-3 Smart NIC')):
-        pattern = bom.get(f'{key}_pattern')
-        expected = bom.get(f'{key}_count')
+        pattern, expected = bom.get(f'{key}_pattern'), bom.get(f'{key}_count')
         count = sum(pattern.lower() in line.lower() for line in devices) if pattern else None
         metrics[f'{key}_count'] = count
-        if expected and count is None:
-            warnings.append(f'{label}: inventory unavailable')
-        elif expected and count != expected:
+        if expected and count != expected:
             issues.append(f'{label}: expected {expected}, found {count}')
         speed = bom.get(f'{key}_speed_gbps')
-        if speed and pattern and devices:
-            speed_count = sum(pattern.lower() in line.lower() and str(speed) in line for line in devices)
-            metrics[f'{key}_speed_matches'] = speed_count
-            if count and speed_count != count:
-                issues.append(f'{label}: expected {speed} Gb/s on {count} device(s), found {speed_count}')
+        if speed and pattern and count:
+            matches = sum(pattern.lower() in line.lower() and str(speed) in line for line in devices)
+            metrics[f'{key}_speed_matches'] = matches
+            if matches != count:
+                issues.append(f'{label}: expected {speed} Gb/s on {count} device(s), found {matches}')
+    return Result('bom_nic_inventory', 'FAIL' if issues else 'PASS', '; '.join(issues) or 'NIC inventory matches configured BOM', metrics, _raw=''.join(raw))
 
-    nvme_rows = parsers.parse_nvme_list(nvme.stdout) if nvme.returncode == 0 else []
-    metrics['nvme_count'] = len(nvme_rows)
-    expected_nvme = bom.get('nvme_count')
-    if not nvme_rows:
+
+@check('local_nvme', category='onboarding')
+def local_nvme(ctx: RunContext) -> Result:
+    """Validate local NVMe visibility, size, model fields, and SMART error counters."""
+    if skipped := _bom_skip(ctx, 'local_nvme'):
+        return skipped
+    bom, raw = _bom_config(ctx), []
+    prefix = bom.get('fixture_prefix', ctx.sku)
+    lsblk = _bom_run(ctx, 'lsblk', ['-d', '-o', 'NAME,MODEL,SIZE,ROTA,TYPE'], f'lsblk_{prefix}.txt', raw)
+    nvme = _bom_run(ctx, 'nvme', ['list'], f'nvme_{prefix}.txt', raw)
+    if lsblk.skipped or nvme.skipped:
+        return Result('local_nvme', 'SKIP', 'dry-run', _raw=''.join(raw))
+    rows = parsers.parse_nvme_list(nvme.stdout) if nvme.returncode == 0 else []
+    block_rows = parsers.parse_lsblk_nvme(lsblk.stdout) if lsblk.returncode == 0 else []
+    issues, warnings, metrics = [], [], {'nvme_count': len(rows), 'lsblk_count': len(block_rows)}
+    expected_count, expected_capacity = bom.get('nvme_count'), bom.get('nvme_capacity_tb')
+    if not rows:
         warnings.append('NVMe inventory unavailable')
-    elif expected_nvme and len(nvme_rows) != expected_nvme:
-        issues.append(f'NVMe drives: expected {expected_nvme}, found {len(nvme_rows)}')
-    expected_capacity = bom.get('nvme_capacity_tb')
+    elif expected_count and len(rows) != expected_count:
+        issues.append(f'NVMe drives: expected {expected_count}, found {len(rows)}')
     capacities = []
-    for row in nvme_rows:
-        match = re.search(r'(\d+(?:\.\d+)?)\s*(?:TB|TiB)', row['raw'], re.IGNORECASE)
+    for row in rows:
+        match = re.search(r'(\d+(?:\.\d+)?)\s*(?:TB|TiB)', row['raw'], re.I)
         if match:
             capacities.append(float(match[1]))
     metrics['nvme_capacity_tb'] = capacities
-    if expected_capacity and capacities and any(abs(value - expected_capacity) > 0.2 for value in capacities):
+    if expected_capacity and rows and (not capacities or any(abs(v - expected_capacity) > 0.2 for v in capacities)):
         issues.append(f'NVMe capacity: expected about {expected_capacity} TB per drive, found {capacities}')
-    elif expected_capacity and nvme_rows and not capacities:
-        warnings.append('NVMe capacities unavailable')
-
+    if block_rows:
+        metrics['models'] = [r['model'] for r in block_rows]
+        if expected_count and len(block_rows) != expected_count:
+            issues.append(f'lsblk NVMe devices: expected {expected_count}, found {len(block_rows)}')
+        incomplete = [r['device'] for r in block_rows if not r.get('model') or not r.get('size') or not r.get('type')]
+        if incomplete:
+            warnings.append(f'lsblk fields unavailable for: {incomplete}')
+        bad_types = [r['device'] for r in block_rows if r.get('type') and r['type'].lower() != 'disk']
+        if bad_types:
+            issues.append(f'NVMe devices are not disks: {bad_types}')
+    else:
+        warnings.append('lsblk NVMe inventory unavailable')
+    smart_errors = []
+    smart_counters_seen = False
+    for row in rows:
+        smart = _bom_run(ctx, 'nvme', ['smart-log', row['device']], f'nvme_smart_{prefix}.txt', raw)
+        parsed = parsers.parse_nvme_smart_log(smart.stdout) if smart.returncode == 0 else {}
+        smart_counters_seen = smart_counters_seen or any(key in parsed for key in ('critical_warning', 'media_errors', 'num_err_log_entries'))
+        for key in ('critical_warning', 'media_errors', 'num_err_log_entries'):
+            value = parsed.get(key)
+            if value is None:
+                continue
+            if value != 0:
+                smart_errors.append(f"{row['device']} {key}={value}")
+    if smart_errors:
+        issues.append('NVMe SMART errors: ' + ', '.join(smart_errors))
+    elif rows and not smart_counters_seen:
+        warnings.append('NVMe SMART error counters unavailable')
     status = 'FAIL' if issues else ('WARN' if warnings else 'PASS')
-    message = '; '.join(issues + warnings) or f'{ctx.sku.upper()} BOM inventory matches configured expectations'
-    return Result('bom_inventory', status, message, metrics, _raw='\n'.join(raw))
+    return Result('local_nvme', status, '; '.join(issues + warnings) or 'Local NVMe inventory and health checks passed', metrics, _raw=''.join(raw))
 
 
-@check("rdma_link", category="preflight")
+@check('rack_capacity', category='onboarding')
+def rack_capacity(ctx: RunContext) -> Result:
+    """Validate the configured maximum number of hosts selected from one rack."""
+    if skipped := _bom_skip(ctx, 'rack_capacity'):
+        return skipped
+    bom = _bom_config(ctx)
+    limit = bom.get('rack_max_hosts')
+    selected = len(ctx.nodes) or 1
+    if not limit:
+        return Result('rack_capacity', 'SKIP', 'rack host limit is not configured')
+    if selected > limit:
+        return Result('rack_capacity', 'FAIL', f'rack hosts: expected at most {limit}, selected {selected}', {'selected': selected, 'limit': limit})
+    return Result('rack_capacity', 'PASS', f'{selected} host(s) within rack limit {limit}', {'selected': selected, 'limit': limit})
+
+
+@check('bom_inventory', category='onboarding')
+def bom_inventory(ctx: RunContext) -> Result:
+    """Compatibility aggregate for the split BOM inventory checks."""
+    results = [cpu_inventory(ctx), memory_inventory(ctx), bom_nic_inventory(ctx), local_nvme(ctx), rack_capacity(ctx)]
+    statuses = [r.status for r in results]
+    status = 'FAIL' if 'FAIL' in statuses else ('WARN' if 'WARN' in statuses else ('SKIP' if all(s == 'SKIP' for s in statuses) else 'PASS'))
+    metrics = {'checks': [r.name for r in results], 'statuses': statuses}
+    for result in results:
+        metrics.update(result.metrics)
+    return Result('bom_inventory', status, '; '.join(r.message for r in results if r.message),
+                  metrics, _raw='\n'.join(r._raw for r in results))
+
+
+@check("rdma_link", category="onboarding")
 def rdma_link(ctx: RunContext) -> Result:
     """Compatibility alias for the shared device/VRF discovery check."""
     result = multihost_checks.rdma_iface(ctx)
@@ -293,7 +378,7 @@ def rdma_link(ctx: RunContext) -> Result:
     return result
 
 
-@check('gpu_topology', category='preflight')
+@check('gpu_topology', category='onboarding')
 def gpu_topology(ctx: RunContext) -> Result:
     rr = ctx.run([ctx.config['tools']['nvidia_smi'], 'topo', '-m'],
                  mock_fixture=f'gpu_topology_{ctx.sku}.txt')
@@ -312,7 +397,7 @@ def gpu_topology(ctx: RunContext) -> Result:
                   parsed, _raw=rr.stdout + rr.stderr)
 
 
-@check('numa_affinity', category='preflight')
+@check('numa_affinity', category='onboarding')
 def numa_affinity(ctx: RunContext) -> Result:
     """Validate that nvidia-smi reports CPU and NUMA affinity per GPU."""
     rr = ctx.run([ctx.config['tools']['nvidia_smi'], 'topo', '-m'],
@@ -357,7 +442,7 @@ def _diagnostic_result(ctx, name, cmd, fixture, parser=None, *, warn_on=None):
                   metrics, _raw=rr.stdout + rr.stderr)
 
 
-@check('kernel_xid', category='preflight')
+@check('kernel_xid', category='onboarding')
 def kernel_xid(ctx: RunContext) -> Result:
     """Scan kernel logs for NVIDIA Xid events; codes are retained verbatim."""
     cmd = [ctx.config['tools'].get('journalctl', 'journalctl'), '-k', '--no-pager', '-b']
@@ -371,7 +456,7 @@ def kernel_xid(ctx: RunContext) -> Result:
     return result
 
 
-@check('ecc_remap', category='preflight')
+@check('ecc_remap', category='onboarding')
 def ecc_remap(ctx: RunContext) -> Result:
     """Check ECC counters, retired pages and row-remapper pending/failure state."""
     cmd = [ctx.config['tools']['nvidia_smi'], '-q', '-d', 'ECC,REMAP,RETIRED_PAGES']
@@ -397,7 +482,7 @@ def ecc_remap(ctx: RunContext) -> Result:
                   _raw=rr.stdout + rr.stderr)
 
 
-@check('pcie_link', category='preflight')
+@check('pcie_link', category='onboarding')
 def pcie_link(ctx: RunContext) -> Result:
     """Report current PCIe generation/width and AER counters."""
     cmd = [ctx.config['tools']['nvidia_smi'], '-q']
@@ -405,7 +490,7 @@ def pcie_link(ctx: RunContext) -> Result:
                               warn_on=lambda m: any(v > 0 for v in m.get('aer', {}).values()))
 
 
-@check('nvlink', category='preflight')
+@check('nvlink', category='onboarding')
 def nvlink(ctx: RunContext) -> Result:
     """Check NVLink link state and error counters on NVLink-capable SKUs."""
     if not ctx.sku_config().get('nvlink', False):
@@ -429,7 +514,7 @@ def _clock_event_query(ctx):
     return rr, '\n'.join(raw)
 
 
-@check('clocks_throttle', category='preflight')
+@check('clocks_throttle', category='onboarding')
 def clocks_throttle(ctx: RunContext) -> Result:
     """Capture an instantaneous snapshot of hardware clock-event reasons."""
     rr, raw = _clock_event_query(ctx)
@@ -449,7 +534,7 @@ def clocks_throttle(ctx: RunContext) -> Result:
                   message, metrics, _raw=raw)
 
 
-@check('software_versions', category='preflight')
+@check('software_versions', category='onboarding')
 def software_versions(ctx: RunContext) -> Result:
     """Collect driver/CUDA/VBIOS/NIC/OFED/DCGM/Fabric Manager versions."""
     commands = [
@@ -594,7 +679,7 @@ def gpu_burn(ctx: RunContext) -> Result:
         fixture = 'gpu_fryer.txt'
     else:
         return Result('gpu_burn', 'FAIL', f'unknown backend: {backend}')
-    duration = ctx.burn_duration_s()
+    duration = ctx.burn_duration_s('gpu_fryer' if backend == 'gpu-fryer' else 'gpu_burn')
     if ctx.target_node:
         from pathlib import PurePosixPath
         remote_path = PurePosixPath(tool if backend == 'gpu-burn' else cmd[0])

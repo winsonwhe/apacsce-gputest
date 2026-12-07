@@ -1,0 +1,5 @@
+NAME MODEL SIZE ROTA TYPE
+nvme0n1 Enterprise NVMe 7.7T 0 disk
+nvme1n1 Enterprise NVMe 7.7T 0 disk
+nvme2n1 Enterprise NVMe 7.7T 0 disk
+nvme3n1 Enterprise NVMe 7.7T 0 disk

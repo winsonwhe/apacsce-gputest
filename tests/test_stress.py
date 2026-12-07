@@ -81,10 +81,18 @@ def test_samples_keep_peak_and_ignore_na():
 
 
 def test_fryer_is_explicit_test_name(ctx):
+    ctx.config['_level'] = 'basic'
     result = run_checks(['gpu_fryer'], ctx)[0]
     assert result.name == 'gpu_fryer'
     assert result.status == 'PASS'
     assert result.metrics['backend'] == 'gpu-fryer'
+    assert result.metrics['duration_s'] == 60
+
+
+def test_fryer_duration_is_separate_from_gpu_burn(ctx):
+    ctx.config['_level'] = 'extended'
+    assert ctx.burn_duration_s() == 1200
+    assert ctx.burn_duration_s('gpu_fryer') == 300
 
 
 @pytest.mark.parametrize('name', ['nvbandwidth', 'babelstream', 'dcgmi'])

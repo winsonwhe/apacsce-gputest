@@ -203,6 +203,7 @@ def cmd_run(args, config: dict) -> None:
         "network_mode": network_mode,
         "nodes": nodes or ["localhost"],
         "burn_duration_s": ctx.burn_duration_s(),
+        "gpu_fryer_duration_s": ctx.burn_duration_s('gpu_fryer'),
         "dry_run": ctx.dry_run,
         "mock": ctx.mock,
         "config_file": str(Path(getattr(args, "config", "config")).resolve()),

@@ -85,6 +85,9 @@ def test_parse_bom_inventory_inputs():
     assert parsers.parse_free_bytes((FIXTURE_DIR / 'free_gb300.txt').read_text()) == 1099511627776
     assert len(parsers.parse_pci_devices((FIXTURE_DIR / 'lspci_gb300.txt').read_text())) == 8
     assert len(parsers.parse_nvme_list((FIXTURE_DIR / 'nvme_gb300.txt').read_text())) == 4
+    assert len(parsers.parse_lsblk_nvme((FIXTURE_DIR / 'lsblk_gb300.txt').read_text())) == 4
+    smart = parsers.parse_nvme_smart_log((FIXTURE_DIR / 'nvme_smart_gb300.txt').read_text())
+    assert smart == {'critical_warning': 0, 'media_errors': 0, 'num_err_log_entries': 0}
 
 
 # ---------------------------------------------------------------------------
@@ -589,6 +592,15 @@ class TestBomInventoryCheck:
         assert result.metrics['cpu']['sockets'] == 2
         assert result.metrics['rdma_nic_count'] == 4
         assert result.metrics['nvme_count'] == 4
+
+    def test_split_bom_checks(self, tmp_path):
+        ctx = _ctx('gb300', tmp_path=tmp_path)
+        results = {r.name: r for r in run_checks(
+            ['cpu_inventory', 'memory_inventory', 'bom_nic_inventory', 'local_nvme', 'rack_capacity'], ctx
+        )}
+        assert all(results[name].status == 'PASS' for name in results)
+        assert results['local_nvme'].metrics['nvme_count'] == 4
+        assert results['local_nvme'].metrics['lsblk_count'] == 4
 
     def test_unconfigured_sku_skips(self, tmp_path):
         ctx = _ctx('a10', tmp_path=tmp_path)

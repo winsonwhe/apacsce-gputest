@@ -181,12 +181,15 @@ class RunContext:
             client_result = self.run(**client)
             return future.result(), client_result
 
-    def burn_duration_s(self):
+    def burn_duration_s(self, check_name: str = 'gpu_burn'):
         level = self.config.get('_level', 'extended')
         # Per-SKU aliases (for example h100_standard) share the base duration.
         if level.rsplit('_', 1)[-1] in {'basic', 'standard', 'extended'}:
             level = level.rsplit('_', 1)[-1]
-        return self.config['level_settings'][level]['burn_duration_s']
+        settings = self.config['level_settings'][level]
+        if check_name == 'gpu_fryer':
+            return settings.get('gpu_fryer_duration_s', settings['burn_duration_s'])
+        return settings['burn_duration_s']
 
     def sku_config(self) -> dict:
         return self.config.get("skus", {}).get(self.sku, {})
@@ -463,14 +466,14 @@ def run_checks(
             write_progress()
             continue
 
-        if entry['category'] != 'preflight' and any(
+        if entry['category'] not in ('preflight', 'onboarding') and any(
                 r.name == 'network_mode' and r.status == 'FAIL' for r in results):
-            results.append(Result(name, 'SKIP', 'blocked by failed network_mode preflight'))
+            results.append(Result(name, 'SKIP', 'blocked by failed network_mode onboarding'))
             results[-1].duration_s = time.monotonic() - check_started
             write_progress()
             continue
         try:
-            # Workloads/preflights run on every requested host. Coordinating checks
+            # Workloads/onboarding checks run on every requested host. Coordinating checks
             # already consume ctx.nodes and must run only once.
             if ctx.nodes and not entry['multi_host'] and name not in ('network_mode', 'rdma_iface') and not (
                     name == 'nvbandwidth' and ctx.config['nvbandwidth']['multinode']):
