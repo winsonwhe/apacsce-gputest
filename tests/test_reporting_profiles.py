@@ -40,9 +40,9 @@ def test_a10_profiles_omit_unavailable_fabric_checks(tmp_path):
         checks = set(cfg['levels'][level])
         assert not checks & {
             'rdma_iface', 'gpudirect_rdma', 'rdma_perf', 'rdma_read',
-            'rdma_send', 'gdr_perf', 'nccl_allreduce', 'nccl_alltoall',
+            'rdma_send', 'gdr_perf', 'nccl_multi_allreduce', 'nccl_multi_alltoall',
         }
-    assert {'nccl_local_allreduce', 'nccl_local_alltoall'} <= set(cfg['levels']['a10_extended'])
+    assert {'nccl_single_allreduce', 'nccl_single_alltoall'} <= set(cfg['levels']['a10_extended'])
 
 
 def test_report_sources_hints_escape_and_raw_lines(tmp_path):
@@ -162,14 +162,14 @@ def test_extended_dry_run_cannot_execute_or_write_baseline(tmp_path, monkeypatch
 def test_calibration_baseline_does_not_hide_later_operational_warning(tmp_path, monkeypatch):
     ctx = context(tmp_path, baseline='save', baseline_file=tmp_path / 'healthy.json')
     ctx.nodes = ['n1', 'n2']
-    run_checks(['nccl_allreduce'], ctx)  # unconfigured threshold is the sole initial warning
+    run_checks(['nccl_multi_allreduce'], ctx)  # unconfigured threshold is the sole initial warning
     ctx.baseline = 'compare'
-    result = run_checks(['nccl_allreduce'], ctx)[0]
+    result = run_checks(['nccl_multi_allreduce'], ctx)[0]
     assert result.status == 'PASS' and not result.hints
     assert 'using saved baseline' in result.message
     original = multihost_checks._nccl
     from gputest.core import get_registry
-    entry = next(e for e in get_registry() if e['name'] == 'nccl_allreduce')
+    entry = next(e for e in get_registry() if e['name'] == 'nccl_multi_allreduce')
 
     def warning(context):
         result = original(context, 'allreduce')
@@ -179,7 +179,7 @@ def test_calibration_baseline_does_not_hide_later_operational_warning(tmp_path, 
         return result
 
     monkeypatch.setitem(entry, 'fn', warning)
-    result = run_checks(['nccl_allreduce'], ctx)[0]
+    result = run_checks(['nccl_multi_allreduce'], ctx)[0]
     assert result.status == 'FAIL' and 'status regressed' in result.message
 
 

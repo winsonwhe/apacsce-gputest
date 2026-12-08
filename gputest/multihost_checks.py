@@ -325,14 +325,14 @@ def _nccl(ctx, collective):
     return result
 
 
-@check('nccl_allreduce', category='nccl', requires_multi_host=True)
-def nccl_allreduce(ctx: RunContext) -> Result:
+@check('nccl_multi_allreduce', category='nccl', requires_multi_host=True)
+def nccl_multi_allreduce(ctx: RunContext) -> Result:
     return _nccl(ctx, 'allreduce')
 
 
 def _nccl_local(ctx: RunContext, collective: str) -> Result:
     """Run an NCCL collective within one host."""
-    name = f'nccl_local_{collective}'
+    name = f'nccl_single_{collective}'
     cfg = ctx.config['nccl']
     gpu_count = ctx.sku_config().get('gpu_count')
     if not gpu_count:
@@ -380,18 +380,18 @@ def _nccl_local(ctx: RunContext, collective: str) -> Result:
     return Result(name, status, message, metrics, _raw=rr.stdout + rr.stderr)
 
 
-@check('nccl_local_allreduce', category='nccl')
-def nccl_local_allreduce(ctx: RunContext) -> Result:
+@check('nccl_single_allreduce', category='nccl')
+def nccl_single_allreduce(ctx: RunContext) -> Result:
     return _nccl_local(ctx, 'allreduce')
 
 
-@check('nccl_local_alltoall', category='nccl')
-def nccl_local_alltoall(ctx: RunContext) -> Result:
+@check('nccl_single_alltoall', category='nccl')
+def nccl_single_alltoall(ctx: RunContext) -> Result:
     return _nccl_local(ctx, 'alltoall')
 
 
-@check('nccl_alltoall', category='nccl', requires_multi_host=True)
-def nccl_alltoall(ctx: RunContext) -> Result:
+@check('nccl_multi_alltoall', category='nccl', requires_multi_host=True)
+def nccl_multi_alltoall(ctx: RunContext) -> Result:
     return _nccl(ctx, 'alltoall')
 
 

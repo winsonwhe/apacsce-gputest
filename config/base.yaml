@@ -25,8 +25,8 @@ baseline:
   tolerance_pct: 20
   tolerance_pct_by_check:
     gpu_burn: 10
-    nccl_allreduce: 20
-    nccl_alltoall: 20
+    nccl_multi_allreduce: 20
+    nccl_multi_alltoall: 20
 network:
   expected_planes:
     single_plane: 1
@@ -505,12 +505,12 @@ troubleshooting:
     must stay within one GMF/rack, never across racks.
   - Use exact inventory hostnames/IPs and include additional same-rack members in
     placement.inventory.
-  nccl_allreduce: &id003
+  nccl_multi_allreduce: &id003
   - Inspect NCCL/MPI output, all ranks/GPUs, HCA discovery, plugin/UCX availability
     and mode-specific environment settings.
   - Check GMF/local-block placement and per-GMF IMEX; compare largest-size in-place
     and out-of-place busbw with the named threshold source.
-  nccl_alltoall: *id003
+  nccl_multi_alltoall: *id003
   baseline:
   - Use the same SKU, network mode, scale, level and workload options; inspect regressions
     before recalibrating on known-good hardware.
@@ -531,10 +531,10 @@ levels:
   - gpudirect_rdma
   - gdr_perf
   - rdma_lat
-  - nccl_local_allreduce
-  - nccl_local_alltoall
-  - nccl_allreduce
-  - nccl_alltoall
+  - nccl_single_allreduce
+  - nccl_single_alltoall
+  - nccl_multi_allreduce
+  - nccl_multi_alltoall
   - gpu_fryer
   - nvbandwidth
   - babelstream
@@ -555,10 +555,10 @@ levels:
   - gpudirect_rdma
   - gdr_perf
   - rdma_lat
-  - nccl_local_allreduce
-  - nccl_local_alltoall
-  - nccl_allreduce
-  - nccl_alltoall
+  - nccl_single_allreduce
+  - nccl_single_alltoall
+  - nccl_multi_allreduce
+  - nccl_multi_alltoall
   - gpu_fryer
   - nvbandwidth
   - babelstream
@@ -601,10 +601,10 @@ levels:
   - gpudirect_rdma
   - gdr_perf
   - rdma_lat
-  - nccl_local_allreduce
-  - nccl_local_alltoall
-  - nccl_allreduce
-  - nccl_alltoall
+  - nccl_single_allreduce
+  - nccl_single_alltoall
+  - nccl_multi_allreduce
+  - nccl_multi_alltoall
   - gpu_fryer
   - nvbandwidth
   - babelstream
@@ -627,10 +627,10 @@ levels:
   - gpudirect_rdma
   - gdr_perf
   - rdma_lat
-  - nccl_local_allreduce
-  - nccl_local_alltoall
-  - nccl_allreduce
-  - nccl_alltoall
+  - nccl_single_allreduce
+  - nccl_single_alltoall
+  - nccl_multi_allreduce
+  - nccl_multi_alltoall
   - gpu_fryer
   - nvbandwidth
   - babelstream
@@ -667,8 +667,8 @@ levels:
   - numa_affinity
   - gpu_topology
   - fabricmanager
-  - nccl_local_allreduce
-  - nccl_local_alltoall
+  - nccl_single_allreduce
+  - nccl_single_alltoall
   - gpu_fryer
   - nvbandwidth
   - babelstream
@@ -687,8 +687,8 @@ levels:
   - numa_affinity
   - gpu_topology
   - fabricmanager
-  - nccl_local_allreduce
-  - nccl_local_alltoall
+  - nccl_single_allreduce
+  - nccl_single_alltoall
   - gpu_fryer
   - nvbandwidth
   - babelstream
@@ -711,8 +711,8 @@ levels:
   - numa_affinity
   - gpu_topology
   - fabricmanager
-  - nccl_local_allreduce
-  - nccl_local_alltoall
+  - nccl_single_allreduce
+  - nccl_single_alltoall
   - gpu_fryer
   - nvbandwidth
   - babelstream
@@ -733,8 +733,8 @@ levels:
   - numa_affinity
   - gpu_topology
   - fabricmanager
-  - nccl_local_allreduce
-  - nccl_local_alltoall
+  - nccl_single_allreduce
+  - nccl_single_alltoall
   - gpu_fryer
   - nvbandwidth
   - babelstream

@@ -42,7 +42,7 @@ python3 -m gputest.cli run --sku gb300 --level custom_image_extended --nodes hos
 | 环境与拓扑 | `network_mode`、`placement` |
 | 板载检查 | `nvidia_smi`、`software_versions`、`oca_version`、`numa_topology`、`numa_affinity`、`rdma_iface`、`rdma_link`、`gpu_topology`、`fabricmanager`、`imex`、`ssh_connectivity` |
 | RDMA 性能 | `rdma_bw`、`gpudirect_rdma`、`gdr_perf`、`rdma_lat`、`rdma_read`、`rdma_send` |
-| NCCL | `nccl_local_allreduce`、`nccl_local_alltoall`、`nccl_allreduce`、`nccl_alltoall` |
+| NCCL | `nccl_single_allreduce`、`nccl_single_alltoall`、`nccl_multi_allreduce`、`nccl_multi_alltoall` |
 | GPU 与内存 | `gpu_fryer`、`nvbandwidth`、`babelstream`、`dcgmi`、`gpu_burn` |
 | 附加健康检查 | `kernel_xid`、`ecc_remap`、`pcie_link`、`nvlink`、`clocks_throttle` |
 | 网络 | `network_ping`、`tcp_bandwidth`、`nic_inventory`、`mis_cabling`、`link_flapping` |

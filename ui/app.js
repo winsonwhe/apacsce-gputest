@@ -40,12 +40,12 @@ const catalogDetails = [
   ['Storage validation','diagnostics','filesystem_perf','Local NVMe, shared filesystem or Lustre read/write throughput and IOPS','fio on configured files or dedicated test directories','All; enable and configure jobs, paths and workload'],
   ['Storage validation','diagnostics','object_storage','OCI Object Storage download throughput','oci os object get; wc; temporary-file cleanup','All; enable and configure bucket and scratch directory'],
   ['Storage validation','diagnostics','object_upload','OCI Object Storage upload throughput and temporary object cleanup','oci os object put; oci os object delete','All; enable and configure source file, bucket and access'],
-  ['Distributed GPU validation','nccl','nccl_local_alltoall','Single-host NCCL all-to-all bandwidth','alltoall_perf -b 8 -e 8G -f 2 -g <gpu-count>','All; local host'],
-  ['Distributed GPU validation','nccl','nccl_local_allreduce','Single-host NCCL all-reduce bandwidth','all_reduce_perf -b 8 -e 8G -f 2 -g <gpu-count>','All; local host'],
+  ['Distributed GPU validation','nccl','nccl_single_alltoall','One-host GPU-to-GPU all-to-all: GPUs exchange data directly; no MPI','alltoall_perf -b 8 -e 8G -f 2 -g <gpu-count>','All GPUs on the local host'],
+  ['Distributed GPU validation','nccl','nccl_single_allreduce','One-host GPU-to-GPU all-reduce: GPUs reduce values and share the result; no MPI','all_reduce_perf -b 8 -e 8G -f 2 -g <gpu-count>','All GPUs on the local host'],
   ['Distributed GPU validation','preflight','placement','GPU memory fabric and deployment-group placement','IMDS curl; select hosts from inventory','All; multi-host'],
   ['Distributed GPU validation','preflight','imex','IMEX service and configured multi-host membership','cat /etc/nvidia-imex/nodes_config.cfg; systemctl is-active nvidia-imex','GB200, GB300; multi-host'],
-  ['Distributed GPU validation','nccl','nccl_allreduce','Multi-host NCCL all-reduce bandwidth','mpirun ... all_reduce_perf -b 1G -e 16G -f 2 -g 1 -n 50','All; multi-host'],
-  ['Distributed GPU validation','nccl','nccl_alltoall','Multi-host NCCL all-to-all bandwidth','mpirun ... alltoall_perf -b 1G -e 16G -f 2 -g 1 -n 50','All; multi-host'],
+  ['Distributed GPU validation','nccl','nccl_multi_allreduce','Cross-host MPI all-reduce: one rank per GPU reduces values and shares the result','mpirun ... all_reduce_perf -b 1G -e 16G -f 2 -g 1 -n 50','Selected hosts; one MPI rank per GPU'],
+  ['Distributed GPU validation','nccl','nccl_multi_alltoall','Cross-host MPI all-to-all: one rank per GPU exchanges data with every other rank','mpirun ... alltoall_perf -b 1G -e 16G -f 2 -g 1 -n 50','Selected hosts; one MPI rank per GPU'],
 ];
 const catalogSlug = value => String(value).toLowerCase().replace(/[^a-z0-9]+/g, '-');
 async function api(path, payload) {

@@ -10,8 +10,8 @@ skus:
     - rdma_read
     - rdma_send
     - gdr_perf
-    - nccl_allreduce
-    - nccl_alltoall
+    - nccl_multi_allreduce
+    - nccl_multi_alltoall
     gpu_count: 4
     memory_tolerance_mib: 512
     numa_cpu_nodes_min: 1

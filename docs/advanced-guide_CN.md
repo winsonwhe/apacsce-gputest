@@ -216,10 +216,10 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 
 | 类别 | 检查 | 内容与主要命令 | 条件 |
 |---|---|---|---|
-| nccl | `nccl_local_alltoall`、`nccl_local_allreduce` | 单机 NCCL 集合通信带宽；`alltoall_perf`、`all_reduce_perf` | 本地主机 |
+| nccl | `nccl_single_alltoall`、`nccl_single_allreduce` | 单机 NCCL 集合通信带宽；`alltoall_perf`、`all_reduce_perf` | 本地主机 |
 | onboarding | `placement` | GPU 内存 fabric 和部署组位置；IMDS 查询或配置的清单 | 多主机 |
 | onboarding | `imex` | IMEX 服务和多主机成员；节点配置文件、`systemctl`、IMDS | GB200、GB300；多主机 |
-| nccl | `nccl_allreduce`、`nccl_alltoall` | 多主机 NCCL 集合通信带宽；通过 `mpirun` 运行 nccl-tests | 多主机 |
+| nccl | `nccl_multi_allreduce`、`nccl_multi_alltoall` | 多主机 NCCL 集合通信带宽；通过 `mpirun` 运行 nccl-tests | 多主机 |
 
 `nvbandwidth.cuda_arch` 目前只列出 A10、B300 和 GB300；其他 SKU 即使已安装二进制文件，也需先在 `config/ 中添加架构。GB300 配置了 `nvlink: true`；B300 的部署相关 NVLink 行为尚待验证，因此跳过。多平面 RDMA 的 perftest 命令加上配置的 `ip vrf exec <vrf> numactl -N <node>` 前缀，并使用配置的 IPv6/GID 选项。
 
@@ -247,8 +247,8 @@ OCI shape 名称不会决定网络模式。自动模式根据目标主机 IMDS �
 - `babelstream` 在每个 GPU 上运行，将 MB/s 换算成 GB/s，比较每项 Copy/Mul/Add/Triad/Dot 测量并报告均值和离散程度。`dcgmi` 请求对应诊断级别的 JSON，即使命令失败也保留各测试和实体的结果及警告。
 - `rdma_perf` 对每个 rail/设备执行 `ib_write_bw` 和 `ib_write_lat`；`rdma_bw` 和 `rdma_lat` 各选一项，`rdma_read` 和 `rdma_send` 执行对应带宽测试，`gdr_perf` 使用 `--use_cuda` 测试 GPU 内存。程序自动读取服务端/客户端地址，并在启动客户端前探测服务端就绪状态。多平面使用配置的 VRF、NUMA、IPv6 和 GID；单平面优先 IPv4，仅在发现或通过 `rdma_perf.single_plane.ip_family` 固定时启用 IPv6。报告各 rail 和 `(max - min) / mean` 差异。
 - `numa_affinity` 验证驱动是否报告每个 GPU 的 CPU 和 NUMA 亲和性；多平面 RDMA 命令还会应用配置的各 rail NUMA 绑定。
-- `nccl_allreduce` / `nccl_alltoall` 每个 GPU 使用一个 rank 和 `-b 1G -e 16G -f 2 -g 1 -n 50`。环境和启动参数位于模式专用配置块；多平面在超过 32 台主机时切换调优，单平面 HCA 名称通过发现获得且所选主机必须一致。请求的最大消息尺寸下，in-place 和 out-of-place 的 busbw 均须达到下限；命令错误、缺失输出和验证错误均导致失败。
-- `nccl_local_allreduce` / `nccl_local_alltoall` 单独执行单机集合通信；独立阈值暂未设置，等待按 SKU 和 GPU 数量采集基线。
+- `nccl_multi_allreduce` / `nccl_multi_alltoall` 每个 GPU 使用一个 rank 和 `-b 1G -e 16G -f 2 -g 1 -n 50`。环境和启动参数位于模式专用配置块；多平面在超过 32 台主机时切换调优，单平面 HCA 名称通过发现获得且所选主机必须一致。请求的最大消息尺寸下，in-place 和 out-of-place 的 busbw 均须达到下限；命令错误、缺失输出和验证错误均导致失败。
+- `nccl_single_allreduce` / `nccl_single_alltoall` 单独执行单机集合通信；独立阈值暂未设置，等待按 SKU 和 GPU 数量采集基线。
 - `storage` 可收集 `df`、XFS/Lustre 容量和条带信息，并对已有文件运行只读 `fio`。只有配置专用 `storage.path` 后才启用。
 
 ### 可选网络和存储验收检查
@@ -317,10 +317,10 @@ NCCL 在第一台选定主机上使用 `mpirun`。将 `tools.mpirun` 设为 Open
 ```bash
 # 预览两种集合通信和所有远端命令：
 python3 -m gputest.cli run --sku gb300 --nodes n1,n2 \
-  --network-mode multiplanar --tests nccl_allreduce,nccl_alltoall --dry-run
+  --network-mode multiplanar --tests nccl_multi_allreduce,nccl_multi_alltoall --dry-run
 # 通过 mpirun 执行：
 python3 -m gputest.cli run --sku gb300 --nodes n1,n2 \
-  --network-mode multiplanar --tests nccl_allreduce,nccl_alltoall
+  --network-mode multiplanar --tests nccl_multi_allreduce,nccl_multi_alltoall
 ```
 
 生成的 MPI 命令指定所选主机及 slots、总 rank 数、每个 GPU 一个 rank，并通过 `-x` 传递配置的环境变量。集合通信前执行 GMF/local-block 选择和各 GMF 的 IMEX 验证。测试前请按集群流程准备独占或空闲主机。

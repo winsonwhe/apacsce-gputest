@@ -308,12 +308,12 @@ The Category column retains the CLI registry category.
 
 | Category | Check | Test content | Main command(s) | Target SKUs / conditions |
 |---|---|---|---|---|
-| nccl | `nccl_local_alltoall` | Single-host NCCL all-to-all bandwidth | `alltoall_perf -b 8 -e 8G -f 2 -g <gpu-count>` | All; local host |
-| nccl | `nccl_local_allreduce` | Single-host NCCL all-reduce bandwidth | `all_reduce_perf -b 8 -e 8G -f 2 -g <gpu-count>` | All; local host |
+| nccl | `nccl_single_alltoall` | One-host GPU-to-GPU all-to-all: GPUs exchange data directly; no MPI | `alltoall_perf -b 8 -e 8G -f 2 -g <gpu-count>` | All GPUs on the local host |
+| nccl | `nccl_single_allreduce` | One-host GPU-to-GPU all-reduce: GPUs reduce values and share the result; no MPI | `all_reduce_perf -b 8 -e 8G -f 2 -g <gpu-count>` | All GPUs on the local host |
 | onboarding | `placement` | GPU memory fabric and deployment-group placement | IMDS `curl` as in `network_mode`; select hosts from returned or configured inventory | All; multi-host |
 | onboarding | `imex` | IMEX service and configured multi-host membership | `cat /etc/nvidia-imex/nodes_config.cfg`; `systemctl is-active nvidia-imex`; IMDS `curl` | GB200, GB300; multi-host |
-| nccl | `nccl_allreduce` | Multi-host NCCL all-reduce bandwidth | `mpirun [host, rank and environment options] all_reduce_perf -b 1G -e 16G -f 2 -g 1 -n 50` | All; multi-host |
-| nccl | `nccl_alltoall` | Multi-host NCCL all-to-all bandwidth | `mpirun [host, rank and environment options] alltoall_perf -b 1G -e 16G -f 2 -g 1 -n 50` | All; multi-host |
+| nccl | `nccl_multi_allreduce` | Cross-host MPI all-reduce: one rank per GPU reduces values and shares the result | `mpirun [host, rank and environment options] all_reduce_perf -b 1G -e 16G -f 2 -g 1 -n 50` | Selected hosts; one MPI rank per GPU |
+| nccl | `nccl_multi_alltoall` | Cross-host MPI all-to-all: one rank per GPU exchanges data with every other rank | `mpirun [host, rank and environment options] alltoall_perf -b 1G -e 16G -f 2 -g 1 -n 50` | Selected hosts; one MPI rank per GPU |
 
 `nvbandwidth.cuda_arch` currently lists only A10, B300 and GB300; the other
 SKUs need an architecture entry in `config/` before this check can run,
@@ -398,13 +398,13 @@ fallback; pass `--network-mode` to preview the desired commands.
 - `numa_affinity`: validate that `nvidia-smi topo -m` reports CPU and NUMA affinity
   for every GPU. This checks driver topology reporting; RDMA commands additionally
   apply the configured per-rail NUMA binding in multiplanar mode.
-- `nccl_allreduce` / `nccl_alltoall`: one rank per GPU with
+- `nccl_multi_allreduce` / `nccl_multi_alltoall`: one rank per GPU with
   `-b 1G -e 16G -f 2 -g 1 -n 50`. All environment and launcher settings are in
   mode-specific config blocks. Multiplanar tuning switches above 32 hosts;
   single-plane HCA names are discovered and must match across selected hosts.
   Both in-place and out-of-place busbw at the requested largest size must meet
   the floor. Command errors, missing output and validation errors fail.
-- `nccl_local_allreduce` / `nccl_local_alltoall`: run single-host collectives
+- `nccl_single_allreduce` / `nccl_single_alltoall`: run single-host collectives
   separately from the multi-host network test. Their independent thresholds are
   intentionally unset until per-SKU, per-GPU-count baselines are collected.
 - `storage`: optionally collect `df`, XFS/Lustre capacity and striping, and run
@@ -577,10 +577,10 @@ launch host. Use absolute paths shared across hosts.
 ```bash
 # Preview both collectives and every remote command:
 python3 -m gputest.cli run --sku gb300 --nodes n1,n2 \
-  --network-mode multiplanar --tests nccl_allreduce,nccl_alltoall --dry-run
+  --network-mode multiplanar --tests nccl_multi_allreduce,nccl_multi_alltoall --dry-run
 # Run both collectives directly through mpirun:
 python3 -m gputest.cli run --sku gb300 --nodes n1,n2 \
-  --network-mode multiplanar --tests nccl_allreduce,nccl_alltoall
+  --network-mode multiplanar --tests nccl_multi_allreduce,nccl_multi_alltoall
 ```
 
 The generated MPI command specifies the selected hosts and slots, total rank

@@ -55,11 +55,11 @@ def annotate(result, ctx):
                 continue
             add(metric, mode[metric], rule, f'rdma_perf.{ctx.network_mode}.{metric}',
                 mode.get('threshold_source', 'config default'))
-    elif name.startswith('nccl_local_'):
-        key = 'local_threshold_gbs' if name == 'nccl_local_allreduce' else 'local_alltoall_threshold_gbs'
+    elif name.startswith('nccl_single_'):
+        key = 'local_threshold_gbs' if name == 'nccl_single_allreduce' else 'local_alltoall_threshold_gbs'
         path = f'nccl.{key}'
         if result.metrics.get('gpu_count'):
-            limits_key = ('local_thresholds_gbs' if name == 'nccl_local_allreduce'
+            limits_key = ('local_thresholds_gbs' if name == 'nccl_single_allreduce'
                           else 'local_alltoall_thresholds_gbs')
             sku_limits = cfg['nccl'].get(limits_key, {}).get(ctx.sku, {})
             gpu_count = result.metrics['gpu_count']

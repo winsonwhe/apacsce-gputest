@@ -365,9 +365,9 @@ class TestMultiHostSkip:
         # rdma_bw is not yet registered; it should SKIP (not found or multi-host)
         assert r.status == "SKIP"
 
-    def test_nccl_allreduce_skipped_single_host(self, tmp_path):
+    def test_nccl_multi_allreduce_skipped_single_host(self, tmp_path):
         ctx = _ctx("a10", nodes=[], tmp_path=tmp_path)
-        r = run_checks(["nccl_allreduce"], ctx)[0]
+        r = run_checks(["nccl_multi_allreduce"], ctx)[0]
         assert r.status == "SKIP"
 
 

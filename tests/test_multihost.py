@@ -145,7 +145,7 @@ def test_dry_run_all_rails_and_env_no_execution(tmp_path, capsys, monkeypatch):
         pytest.fail('dry-run attempted a subprocess')
 
     monkeypatch.setattr(subprocess, 'run', forbidden)
-    results = run_checks(['rdma_perf', 'nccl_allreduce', 'nccl_alltoall'], ctx)
+    results = run_checks(['rdma_perf', 'nccl_multi_allreduce', 'nccl_multi_alltoall'], ctx)
     assert all(r.status == 'SKIP' for r in results), [r.message for r in results]
     output = capsys.readouterr().out
     assert output.count('/opt/oci-hpc/perftest/bin/ib_write_bw') == 8
@@ -199,7 +199,7 @@ def test_placement_and_unknown_metadata():
 def test_nccl_thresholds_both_columns_and_incomplete_table(tmp_path, monkeypatch):
     ctx = context(tmp_path, 'single_plane', 'a10')
     ctx.config['nccl']['single_plane']['thresholds']['allreduce'] = 842
-    result = run_checks(['nccl_allreduce'], ctx)[0]
+    result = run_checks(['nccl_multi_allreduce'], ctx)[0]
     assert result.status == 'FAIL'  # out-of-place 841.63, in-place 842.11
     assert result.metrics['env'] == {'NCCL_IB_HCA': 'mlx5_0,mlx5_1'}
     assert result.metrics['ranks'] == 8
@@ -212,14 +212,14 @@ def test_nccl_thresholds_both_columns_and_incomplete_table(tmp_path, monkeypatch
         return rr
 
     monkeypatch.setattr(ctx, 'run', execute)
-    result = run_checks(['nccl_allreduce'], ctx)[0]
+    result = run_checks(['nccl_multi_allreduce'], ctx)[0]
     assert 'not completed' in result.message
 
 
 def test_large_cluster_tuning_and_mpirun(tmp_path, capsys):
     ctx = context(tmp_path, dry_run=True)
     ctx.nodes = [f'n{i}' for i in range(33)]
-    result = run_checks(['nccl_allreduce'], ctx)[0]
+    result = run_checks(['nccl_multi_allreduce'], ctx)[0]
     assert result.status == 'SKIP', result.message
     assert result.metrics['ranks'] == 132
     assert result.metrics['env']['NCCL_MAX_CTAS'] == '32'
@@ -241,10 +241,10 @@ def test_imex_rejects_cross_gmf_membership(tmp_path):
 
 def test_baseline_save_compare_and_regression(tmp_path, monkeypatch):
     ctx = context(tmp_path, baseline='save', baseline_file=tmp_path / 'baseline.json')
-    assert run_checks(['rdma_perf', 'nccl_allreduce'], ctx)[0].status == 'PASS'
+    assert run_checks(['rdma_perf', 'nccl_multi_allreduce'], ctx)[0].status == 'PASS'
     assert len(json.loads(ctx.baseline_file.read_text())['records']) == 2
     ctx.baseline = 'compare'
-    assert all(r.status == 'PASS' for r in run_checks(['rdma_perf', 'nccl_allreduce'], ctx))
+    assert all(r.status == 'PASS' for r in run_checks(['rdma_perf', 'nccl_multi_allreduce'], ctx))
     original = ctx.run_pair
 
     def regress(*args):
@@ -272,7 +272,7 @@ def test_example_scale_reference_uses_eighty_percent(tmp_path):
     ctx = context(tmp_path, 'single_plane', 'a10')
     mode = ctx.config['nccl']['single_plane']
     mode['example_reference_gbs']['allreduce'][2] = 1000
-    result = run_checks(['nccl_allreduce'], ctx)[0]
+    result = run_checks(['nccl_multi_allreduce'], ctx)[0]
     assert result.status == 'PASS', result.message
     assert result.metrics['busbw_min_gbs'] == 800
     assert 'example reference' in result.message
@@ -289,7 +289,7 @@ def test_nccl_validation_error_fails_even_small_rows(tmp_path, monkeypatch):
         return rr
 
     monkeypatch.setattr(ctx, 'run', execute)
-    assert 'validation errors' in run_checks(['nccl_allreduce'], ctx)[0].message
+    assert 'validation errors' in run_checks(['nccl_multi_allreduce'], ctx)[0].message
 
 
 def test_ipv6_single_plane_only_when_detected(tmp_path):
@@ -315,7 +315,7 @@ def test_nccl_stops_before_launch_on_imex_failure(tmp_path, monkeypatch):
         return original(cmd, **kwargs)
 
     monkeypatch.setattr(ctx, 'run', execute)
-    result = run_checks(['nccl_allreduce'], ctx)[0]
+    result = run_checks(['nccl_multi_allreduce'], ctx)[0]
     assert result.status == 'FAIL' and 'inactive' in result.message
     assert not launched
 
@@ -324,7 +324,7 @@ def test_missing_baseline_and_invalid_node_count_fail(tmp_path):
     ctx = context(tmp_path, baseline='compare', baseline_file=tmp_path / 'missing.json')
     assert 'baseline missing' in run_checks(['rdma_perf'], ctx)[0].message
     ctx.node_count = 0
-    assert run_checks(['nccl_allreduce'], ctx)[0].status == 'FAIL'
+    assert run_checks(['nccl_multi_allreduce'], ctx)[0].status == 'FAIL'
 
 
 def test_ip_parser_excludes_tentative_addresses():
@@ -348,7 +348,7 @@ def test_imex_only_validates_selected_nccl_hosts(tmp_path, monkeypatch):
         return original(cmd, **kwargs)
 
     monkeypatch.setattr(ctx, 'run', execute)
-    result = run_checks(['nccl_allreduce'], ctx)[0]
+    result = run_checks(['nccl_multi_allreduce'], ctx)[0]
     assert result.status == 'WARN', result.message
     assert set(service_nodes) == {'n1', 'n2'}
 
@@ -357,14 +357,14 @@ def test_imex_only_validates_selected_nccl_hosts(tmp_path, monkeypatch):
 def test_local_alltoall_for_every_sku(tmp_path, sku):
     ctx = context(tmp_path, sku=sku)
     ctx.nodes = []
-    assert 'nccl_local_alltoall' in ctx.config['levels'].get(f'{sku}_extended', ctx.config['levels']['extended'])
-    result = run_checks(['nccl_local_alltoall'], ctx)[0]
+    assert 'nccl_single_alltoall' in ctx.config['levels'].get(f'{sku}_extended', ctx.config['levels']['extended'])
+    result = run_checks(['nccl_single_alltoall'], ctx)[0]
     assert result.status == 'WARN'
     assert result.metrics['gpu_count'] == ctx.sku_config()['gpu_count']
     assert 'alltoall_perf' in result.metrics['command']
     assert result.metrics['busbw_gbs'] == 680.70
     ctx.config['nccl']['local_alltoall_threshold_gbs'] = 700
-    assert run_checks(['nccl_local_alltoall'], ctx)[0].status == 'FAIL'
+    assert run_checks(['nccl_single_alltoall'], ctx)[0].status == 'FAIL'
 
 
 def test_local_allreduce_uses_sku_gpu_count_calibration(tmp_path, monkeypatch):
@@ -374,15 +374,15 @@ def test_local_allreduce_uses_sku_gpu_count_calibration(tmp_path, monkeypatch):
     sample = ('4294967296 1073741824 float sum -1 '
               '286927 14.97 14.97 0 291023 14.76 14.76 0\n')
     monkeypatch.setattr(ctx, 'run', lambda *args, **kwargs: RunResult(sample, '', 0, 0))
-    result = run_checks(['nccl_local_allreduce'], ctx)[0]
+    result = run_checks(['nccl_single_allreduce'], ctx)[0]
     assert result.status == 'PASS'
     assert result.metrics['threshold_gbs'] == 14.0
     assert result.metrics['busbw_gbs'] == 14.76
     assert result.thresholds[0]['reference'] == 'nccl.local_thresholds_gbs.a10.2'
     ctx.config['nccl']['local_thresholds_gbs']['a10'][2] = 15
-    assert run_checks(['nccl_local_allreduce'], ctx)[0].status == 'FAIL'
+    assert run_checks(['nccl_single_allreduce'], ctx)[0].status == 'FAIL'
     ctx.config['skus']['a10']['gpu_count'] = 4
-    assert run_checks(['nccl_local_allreduce'], ctx)[0].status == 'WARN'
+    assert run_checks(['nccl_single_allreduce'], ctx)[0].status == 'WARN'
 
 
 def test_local_alltoall_uses_sku_gpu_count_calibration(tmp_path, monkeypatch):
@@ -392,7 +392,7 @@ def test_local_alltoall_uses_sku_gpu_count_calibration(tmp_path, monkeypatch):
     sample = ('4294967296 536870912 float none -1 '
               '166118 25.85 12.93 0 149469 28.73 14.37 N/A\n')
     monkeypatch.setattr(ctx, 'run', lambda *args, **kwargs: RunResult(sample, '', 0, 0))
-    result = run_checks(['nccl_local_alltoall'], ctx)[0]
+    result = run_checks(['nccl_single_alltoall'], ctx)[0]
     assert result.status == 'PASS'
     assert result.metrics['threshold_gbs'] == 13.5
     assert result.metrics['busbw_gbs'] == 14.37
@@ -402,6 +402,6 @@ def test_local_alltoall_uses_sku_gpu_count_calibration(tmp_path, monkeypatch):
 def test_local_alltoall_dry_run(tmp_path):
     ctx = context(tmp_path, dry_run=True)
     ctx.nodes = []
-    result = run_checks(['nccl_local_alltoall'], ctx)[0]
+    result = run_checks(['nccl_single_alltoall'], ctx)[0]
     assert result.status == 'SKIP'
     assert 'alltoall_perf' in result.metrics['command']
