@@ -22,6 +22,32 @@ python3 -m gputest.cli run --sku gb300 --level custom_image_extended --nodes hos
 
 详见[运行说明](docs/running-tests_CN.md)。
 
+## IPv6 测试
+
+IPv6 检查归入 extended 等级。使用 `--ip-family ipv6` 可以选择专用的
+IPv6 测试配置；该模式会读取 `config/base.yaml` 中的 IPv6 检查组合，而
+不是默认的 IPv4 测试组合：
+
+```bash
+# 单机 IPv6 地址和连通性检查
+python3 -m gputest.cli run --sku gb300 --level extended --ip-family ipv6
+
+# 多机 IPv6 RDMA 和 NCCL 检查
+python3 -m gputest.cli run --sku gb300 --level extended --ip-family ipv6 \
+  --nodes host1,host2
+
+# 只预览 IPv6 命令
+python3 -m gputest.cli run --sku gb300 --level extended --ip-family ipv6 \
+  --nodes host1,host2 --dry-run
+```
+
+运行真实硬件测试前，请在 `config/base.yaml` 中配置 IPv6 输入：
+`ipv6.dns_names` 用于 AAAA 解析，`ipv6.connectivity_paths` 用于 ping 路径，
+`ipv6.tcp_paths` 用于 IPv6 iperf3，`ipv6.oci_endpoints` 用于 OCI HTTPS
+探测。IPv6 RDMA 和 NCCL 分别使用 `rdma_perf.ipv6` 与 `nccl.ipv6` 配置。
+IPv6 RDMA 和 NCCL 检查至少需要两台主机；未配置的端点或阈值会根据具体
+检查报告 SKIP 或 WARN。
+
 ## 级别
 
 | 级别 | 用途 |

@@ -22,6 +22,33 @@ python3 -m gputest.cli run --sku gb300 --level custom_image_extended --nodes hos
 
 Use `--tests check1,check2` to select checks explicitly. Use `--network-mode single_plane|multiplanar` when automatic IMDS detection is unavailable. Reports and raw command output are written under `results/`. See [running tests](docs/running-tests.md).
 
+## IPv6 testing
+
+IPv6 checks are assigned to the extended levels. To run the dedicated IPv6
+profile, pass `--ip-family ipv6`; this selects the IPv6 checks from
+`config/base.yaml` instead of the default IPv4 profile:
+
+```bash
+# Single-host IPv6 configuration and connectivity checks
+python3 -m gputest.cli run --sku gb300 --level extended --ip-family ipv6
+
+# Multi-host IPv6 RDMA and NCCL checks
+python3 -m gputest.cli run --sku gb300 --level extended --ip-family ipv6 \
+  --nodes host1,host2
+
+# Preview the IPv6 commands without executing them
+python3 -m gputest.cli run --sku gb300 --level extended --ip-family ipv6 \
+  --nodes host1,host2 --dry-run
+```
+
+Configure IPv6 inputs in `config/base.yaml` before running against hardware:
+`ipv6.dns_names` for AAAA checks, `ipv6.connectivity_paths` for ping paths,
+`ipv6.tcp_paths` for IPv6 iperf3, and `ipv6.oci_endpoints` for OCI HTTPS
+probes. IPv6 RDMA and NCCL use the configured `rdma_perf.ipv6` and
+`nccl.ipv6` options. RDMA and NCCL IPv6 checks require at least two hosts;
+unset endpoints or thresholds are reported as SKIP or WARN according to the
+individual check.
+
 ## Levels
 
 | Level | Purpose |
