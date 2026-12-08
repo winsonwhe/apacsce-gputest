@@ -27,7 +27,7 @@ python3 -m gputest.cli run --sku gb300 --level custom_image_extended --nodes hos
 | 级别 | 用途 |
 |---|---|
 | `ubuntu_basic` | 完整 Ubuntu 基线矩阵，包括拓扑、板载健康、RDMA/NCCL、GPU 与内存、DCGM r2 和低成本健康检查。 |
-| `ubuntu_extended` | 在 `ubuntu_basic` 上增加 RDMA read/send、20 分钟 `gpu_burn`、IP/TCP/网卡、错缆和链路抖动检查；DCGM r3。 |
+| `ubuntu_extended` | 在 `ubuntu_basic` 上增加项目专用 BOM、服务、内核、PCIe、NVLink、时钟、SSH、RDMA read/send、burn、网络和 IPv6 诊断。 |
 | `custom_image_basic` | 先执行 `image_inventory`、`tool_inventory` 镜像门禁，再执行 `ubuntu_basic`。 |
 | `custom_image_extended` | 先执行 `image_inventory`、`tool_inventory` 镜像门禁，再执行 `ubuntu_extended`。 |
 
@@ -43,6 +43,7 @@ python3 -m gputest.cli run --sku gb300 --level custom_image_extended --nodes hos
 | 板载检查 | `nvidia_smi`、`software_versions`、`oca_version`、`numa_topology`、`numa_affinity`、`rdma_iface`、`rdma_link`、`gpu_topology`、`fabricmanager`、`imex`、`ssh_connectivity` |
 | RDMA 性能 | `rdma_bw`、`gpudirect_rdma`、`gdr_perf`、`rdma_lat`、`rdma_read`、`rdma_send` |
 | NCCL | `nccl_single_allreduce`、`nccl_single_alltoall`、`nccl_multi_allreduce`、`nccl_multi_alltoall` |
+| IPv6 | `ipv6_config`、`ipv6_dns`、`ipv6_connectivity`、`ipv6_oci`、`ipv6_tcp_bandwidth`、`ipv6_rdma_perf`、`ipv6_nccl_multi_allreduce`、`ipv6_nccl_multi_alltoall` |
 | GPU 与内存 | `gpu_fryer`、`nvbandwidth`、`babelstream`、`dcgmi`、`gpu_burn` |
 | 附加健康检查 | `kernel_xid`、`ecc_remap`、`pcie_link`、`nvlink`、`clocks_throttle` |
 | 网络 | `network_ping`、`tcp_bandwidth`、`nic_inventory`、`mis_cabling`、`link_flapping` |

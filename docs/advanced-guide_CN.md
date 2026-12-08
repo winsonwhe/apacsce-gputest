@@ -220,6 +220,7 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 | onboarding | `placement` | GPU 内存 fabric 和部署组位置；IMDS 查询或配置的清单 | 多主机 |
 | onboarding | `imex` | IMEX 服务和多主机成员；节点配置文件、`systemctl`、IMDS | GB200、GB300；多主机 |
 | nccl | `nccl_multi_allreduce`、`nccl_multi_alltoall` | 多主机 NCCL 集合通信带宽；通过 `mpirun` 运行 nccl-tests | 多主机 |
+| ipv6 | `ipv6_nccl_multi_allreduce`、`ipv6_nccl_multi_alltoall` | 使用 IPv6 bootstrap 和 socket 配置的多主机 NCCL 集合通信 | extended；多主机 |
 
 `nvbandwidth.cuda_arch` 目前只列出 A10、B300 和 GB300；其他 SKU 即使已安装二进制文件，也需先在 `config/ 中添加架构。GB300 配置了 `nvlink: true`；B300 的部署相关 NVLink 行为尚待验证，因此跳过。多平面 RDMA 的 perftest 命令加上配置的 `ip vrf exec <vrf> numactl -N <node>` 前缀，并使用配置的 IPv6/GID 选项。
 
@@ -230,7 +231,7 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 | 级别 | 用途 |
 |---|---|
 | `ubuntu_basic` | 与交付手册对齐的 onboarding 检查，包括拓扑、GPU、NUMA、RDMA、NCCL、本地 NVMe、带宽、压力和 DCGM。 |
-| `ubuntu_extended` | 手册对齐的 onboarding 加上项目专用 BOM、服务、内核、PCIe、NVLink、时钟、SSH、RDMA 和网络诊断。 |
+| `ubuntu_extended` | 手册对齐的 onboarding 加上项目专用 BOM、服务、内核、PCIe、NVLink、时钟、SSH、RDMA、网络和 IPv6 诊断。 |
 | `custom_image_basic` | 镜像/工具门禁后执行 `ubuntu_basic`。 |
 | `custom_image_extended` | 镜像/工具门禁后执行 `ubuntu_extended`。 |
 

@@ -8,7 +8,7 @@ import statistics
 from copy import deepcopy
 from dataclasses import replace
 
-from gputest import multihost_checks, optional_checks, parsers  # noqa: F401
+from gputest import ipv6_checks, multihost_checks, optional_checks, parsers  # noqa: F401
 from gputest.core import Result, RunContext, check
 
 # ---------------------------------------------------------------------------

@@ -54,6 +54,11 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 | rdma | `rdma_read`、`rdma_send` | 各 rail 的读取或发送带宽；`ib_read_bw`、`ib_send_bw` | 多主机，需合适的 RDMA 设备 |
 | rdma | `gdr_perf` | 使用 GPU 内存的各 rail RDMA 写入带宽；`ib_write_bw --use_cuda` | 多主机，需支持 CUDA 的 perftest 和 GPUDirect RDMA |
 
+| ipv6 | `ipv6_config`、`ipv6_dns`、`ipv6_connectivity` | IPv6 地址、默认路由、AAAA 解析和路径连通性；`ip`、`getent`、`ping -6` | extended；按需配置 |
+| ipv6 | `ipv6_tcp_bandwidth`、`ipv6_oci` | IPv6 TCP 和 OCI HTTPS 验证；`iperf3 -6`、`curl -6` | extended；按需配置 |
+| ipv6 | `ipv6_rdma_perf` | 使用 IPv6 地址/GID 的各 rail RDMA 带宽和延迟 | extended；多主机 |
+| ipv6 | `ipv6_nccl_multi_allreduce`、`ipv6_nccl_multi_alltoall` | 使用 IPv6 bootstrap/socket 配置的多主机 NCCL 集合通信 | extended；多主机 |
+
 ### 存储验证
 
 | 类别 | 检查 | 内容与主要命令 | 条件 |

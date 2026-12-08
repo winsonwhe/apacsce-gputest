@@ -25,7 +25,7 @@
 | DCGM | `dcgmi` | 已安装的 JSON/schema、支持的诊断级别、运行权限、实体级发现、空闲 GPU 要求，以及 r1/r2/r3/r4 的实际覆盖范围。 |
 | SSH 与执行 | `ssh_connectivity` | 控制端到主机、launcher 到对端的密钥，known-host 策略、超时、远端权限、取消和清理。探测通过不等于已配置完整 mesh。 |
 | 放置与 IMEX | `placement`、`imex` | IMDS 的 GMF/local-block、单 GMF 选择、跨 rack 偏好、rack 上限、成员/IP、每个 GMF 的服务状态和传输健康。状态或成员信息本身不能证明 IMEX 传输正常；这些检查只适用于支持 IMEX 的 SKU。 |
-| NCCL | `nccl_single_allreduce`、`nccl_single_alltoall`、`nccl_multi_allreduce`、`nccl_multi_alltoall` | nccl-tests 参数和输出、rank 数、16 GiB 完成、正确性计数器、MPI/UCX/HPC-X 启动、环境变量导出、HCA/接口/GID/traffic class、放置、IMEX/MNNVL/NVLS，以及按规模设置的阈值。应按 SKU、网络模式和主机数分别校准。 |
+| NCCL | `nccl_single_allreduce`、`nccl_single_alltoall`、`nccl_multi_allreduce`、`nccl_multi_alltoall`、`ipv6_nccl_multi_allreduce`、`ipv6_nccl_multi_alltoall` | nccl-tests 参数和输出、rank 数、16 GiB 完成、正确性计数器、MPI/UCX/HPC-X 启动、环境变量导出、HCA/接口/GID/traffic class、放置、IMEX/MNNVL/NVLS，以及按规模设置的阈值。应按 SKU、网络模式、IP 族和主机数分别校准。 |
 | 前端网络 | `nic_inventory`、`network_ping`、`tcp_bandwidth` | 配置接口的链路/速率和可选 LLDP 对端、IPv4/IPv6 源到目标路径、VRF、丢包率、iperf3 JSON 解析和吞吐下限。这些检查需要站点配置并默认选择性启用。 |
 | 存储 | `filesystem_perf`、`lustre_client`、`storage` | 配置的文件系统、挂载和 striping 信息、fio 安全性/权限、读写性能和阈值。写入任务必须显式配置目录和大小。 |
 | 对象存储 | `object_storage`、`object_upload` | 凭据、endpoint/bucket 访问、TLS、上传/下载行为、清理以及配置的大小/延迟限制。这些检查需要选择性启用并使用测试位置。 |

@@ -42,6 +42,7 @@ tools:
   ethtool: ethtool
   lldpcli: lldpcli
   ping: ping
+  getent: getent
   iperf3: iperf3
   oci: oci
   wc: wc

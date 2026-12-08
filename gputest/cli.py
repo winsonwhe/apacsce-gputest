@@ -105,10 +105,17 @@ def _detect_network_mode(config: dict, ctx: RunContext | None = None) -> str:
     return modes.pop()
 
 
-def _resolve_checks(level: str, tests_override: str | None, config: dict) -> list[str]:
+def _resolve_checks(level: str, tests_override: str | None, config: dict,
+                    ip_family: str = "ipv4") -> list[str]:
     """Return the ordered list of check names to run."""
     if tests_override:
         return list(dict.fromkeys(t.strip() for t in tests_override.split(",") if t.strip()))
+    if ip_family == "ipv6":
+        checks = config.get("ipv6_levels", {}).get(level)
+        if not checks and "_" in level:
+            checks = config.get("ipv6_levels", {}).get(level.rsplit("_", 1)[-1])
+        if checks:
+            return list(checks)
     levels = config.get("levels", {})
     if level not in levels:
         print(f"Unknown level {level!r}. Available: {', '.join(levels)}", file=sys.stderr)
@@ -153,7 +160,8 @@ def cmd_run(args, config: dict) -> None:
         selected = [name.strip() for name in (getattr(args, "tests", None) or "").split(",") if name.strip()]
         args.level = "basic" if selected in (["gpu_burn"], ["gpu_fryer"]) else "extended"
     config["_level"] = args.level
-    checks = _resolve_checks(args.level, getattr(args, "tests", None), config)
+    config["_ip_family"] = args.ip_family
+    checks = _resolve_checks(args.level, getattr(args, "tests", None), config, args.ip_family)
 
     run_id = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     results_dir = Path(getattr(args, "output_dir", None) or (Path("results") / f"run-{run_id}"))
@@ -183,7 +191,7 @@ def cmd_run(args, config: dict) -> None:
     network_mode = ctx.network_mode
 
     print(f"gputest run  sku={args.sku}  level={args.level}  "
-          f"network={network_mode}  nodes={nodes or ['localhost']}")
+          f"network={network_mode}  ip_family={args.ip_family}  nodes={nodes or ['localhost']}")
     print()
 
     if detection_error:
@@ -201,6 +209,7 @@ def cmd_run(args, config: dict) -> None:
         "sku": args.sku,
         "level": args.level,
         "network_mode": network_mode,
+        "ip_family": args.ip_family,
         "nodes": nodes or ["localhost"],
         "burn_duration_s": ctx.burn_duration_s(),
         "gpu_fryer_duration_s": ctx.burn_duration_s('gpu_fryer'),
@@ -390,6 +399,9 @@ def build_parser() -> argparse.ArgumentParser:
                        default=None,
                        help="Override config: auto detects via IMDS and uses fallback_mode on failure; "
                             "single_plane or multiplanar selects that mode explicitly.")
+    run_p.add_argument("--ip-family", choices=["ipv4", "ipv6"], default="ipv4",
+                       help="Address family for the selected test profile (default: ipv4). "
+                            "IPv6 runs use the independent IPv6 check set.")
     run_p.add_argument("--environment",
                        help="Configuration environment overlay (default: manifest setting).")
     run_p.add_argument("--config", default="config",

@@ -313,6 +313,7 @@ The Category column retains the CLI registry category.
 | onboarding | `placement` | GPU memory fabric and deployment-group placement | IMDS `curl` as in `network_mode`; select hosts from returned or configured inventory | All; multi-host |
 | onboarding | `imex` | IMEX service and configured multi-host membership | `cat /etc/nvidia-imex/nodes_config.cfg`; `systemctl is-active nvidia-imex`; IMDS `curl` | GB200, GB300; multi-host |
 | nccl | `nccl_multi_allreduce` | Cross-host MPI all-reduce: one rank per GPU reduces values and shares the result | `mpirun [host, rank and environment options] all_reduce_perf -b 1G -e 16G -f 2 -g 1 -n 50` | Selected hosts; one MPI rank per GPU |
+| ipv6 | `ipv6_nccl_multi_allreduce`, `ipv6_nccl_multi_alltoall` | Cross-host NCCL collectives using IPv6 bootstrap and socket settings | Same nccl-tests commands with the IPv6 profile environment | Extended levels; multi-host |
 | nccl | `nccl_multi_alltoall` | Cross-host MPI all-to-all: one rank per GPU exchanges data with every other rank | `mpirun [host, rank and environment options] alltoall_perf -b 1G -e 16G -f 2 -g 1 -n 50` | Selected hosts; one MPI rank per GPU |
 
 `nvbandwidth.cuda_arch` currently lists only A10, B300 and GB300; the other
@@ -344,7 +345,7 @@ The short profile summary is:
 | Level | Purpose |
 |---|---|
 | `ubuntu_basic` | Handover-manual onboarding checks for topology, GPU, NUMA, RDMA, NCCL, local NVMe, bandwidth, stress and DCGM. |
-| `ubuntu_extended` | Manual-aligned onboarding plus project-specific BOM, service, kernel, PCIe, NVLink, clock, SSH, RDMA and network diagnostics. |
+| `ubuntu_extended` | Manual-aligned onboarding plus project-specific BOM, service, kernel, PCIe, NVLink, clock, SSH, RDMA, network and IPv6 diagnostics. |
 | `custom_image_basic` | Image/tool gates followed by `ubuntu_basic`. |
 | `custom_image_extended` | Image/tool gates followed by `ubuntu_extended`. |
 

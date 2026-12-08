@@ -79,6 +79,16 @@ network:
       '1': 0
       '2': 1
       '3': 1
+ipv6:
+  timeout_s: 15
+  min_global_addresses: 1
+  ping_count: 3
+  ping_wait_s: 2
+  dns_names: []
+  connectivity_paths: []
+  # Optional per-profile checks; endpoints and thresholds are deployment-specific.
+  tcp_paths: []
+  oci_endpoints: []
 rdma_perf:
   timeout_s: 90
   port: 18515
@@ -145,6 +155,10 @@ rdma_perf:
     threshold_source: PDF example
     bw_min_gbps: 321.3
     lat_max_us: 6.0
+  ipv6_extra_args: []
+  ipv6:
+    bw_min_gbps: null
+    lat_max_us: null
 placement:
   rack_max_nodes: 18
   inventory: {}
@@ -226,6 +240,13 @@ nccl:
     example_reference_gbs:
       allreduce: {}
       alltoall: {}
+  ipv6:
+    env:
+      NCCL_SOCKET_FAMILY: AF_INET6
+    mpi_args: []
+    thresholds:
+      allreduce: null
+      alltoall: null
 imex:
   nodes_file: /etc/nvidia-imex/nodes_config.cfg
   service: nvidia-imex
@@ -514,6 +535,22 @@ troubleshooting:
   baseline:
   - Use the same SKU, network mode, scale, level and workload options; inspect regressions
     before recalibrating on known-good hardware.
+ipv6_levels:
+  basic:
+  - ipv6_config
+  - ipv6_dns
+  - ipv6_connectivity
+  - ipv6_oci
+  - ipv6_rdma_perf
+  extended:
+  - ipv6_config
+  - ipv6_dns
+  - ipv6_connectivity
+  - ipv6_oci
+  - ipv6_tcp_bandwidth
+  - ipv6_rdma_perf
+  - ipv6_nccl_multi_allreduce
+  - ipv6_nccl_multi_alltoall
 levels:
   ubuntu_basic: &id004
   - network_mode
@@ -583,6 +620,14 @@ levels:
   - nic_inventory
   - mis_cabling
   - link_flapping
+  - ipv6_config
+  - ipv6_dns
+  - ipv6_connectivity
+  - ipv6_oci
+  - ipv6_tcp_bandwidth
+  - ipv6_rdma_perf
+  - ipv6_nccl_multi_allreduce
+  - ipv6_nccl_multi_alltoall
   custom_image_basic: &id007
   - image_inventory
   - tool_inventory
@@ -655,6 +700,14 @@ levels:
   - nic_inventory
   - mis_cabling
   - link_flapping
+  - ipv6_config
+  - ipv6_dns
+  - ipv6_connectivity
+  - ipv6_oci
+  - ipv6_tcp_bandwidth
+  - ipv6_rdma_perf
+  - ipv6_nccl_multi_allreduce
+  - ipv6_nccl_multi_alltoall
   basic: *id004
   extended: *id005
   standard: *id005

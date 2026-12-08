@@ -27,7 +27,7 @@ Use `--tests check1,check2` to select checks explicitly. Use `--network-mode sin
 | Level | Purpose |
 |---|---|
 | `ubuntu_basic` | Handover-manual onboarding checks covering topology, GPU, NUMA, RDMA, NCCL, local NVMe, bandwidth, stress and DCGM. |
-| `ubuntu_extended` | `ubuntu_basic` plus project-specific BOM, service, kernel, PCIe, NVLink, clock, SSH, RDMA read/send, burn and network diagnostics. |
+| `ubuntu_extended` | `ubuntu_basic` plus project-specific BOM, service, kernel, PCIe, NVLink, clock, SSH, RDMA read/send, burn, network diagnostics and IPv6 validation. |
 | `custom_image_basic` | `image_inventory` and `tool_inventory` gates followed by `ubuntu_basic`. |
 | `custom_image_extended` | `image_inventory` and `tool_inventory` gates followed by `ubuntu_extended`. |
 
@@ -43,6 +43,7 @@ The controller and UI expose the same registry. The UI **Test catalog** groups c
 | Board checks | `nvidia_smi`, `software_versions`, `oca_version`, `numa_topology`, `numa_affinity`, `rdma_iface`, `rdma_link`, `gpu_topology`, `fabricmanager`, `imex`, `ssh_connectivity` |
 | RDMA performance | `rdma_bw`, `gpudirect_rdma`, `gdr_perf`, `rdma_lat`, `rdma_read`, `rdma_send` |
 | NCCL | `nccl_single_allreduce`, `nccl_single_alltoall`, `nccl_multi_allreduce`, `nccl_multi_alltoall` |
+| IPv6 | `ipv6_config`, `ipv6_dns`, `ipv6_connectivity`, `ipv6_oci`, `ipv6_tcp_bandwidth`, `ipv6_rdma_perf`, `ipv6_nccl_multi_allreduce`, `ipv6_nccl_multi_alltoall` |
 | GPU and memory | `gpu_fryer`, `nvbandwidth`, `babelstream`, `dcgmi`, `gpu_burn` |
 | Hardware inventory | `cpu_inventory`, `memory_inventory`, `bom_nic_inventory`, `local_nvme`, `rack_capacity` |
 | Additional health | `kernel_xid`, `ecc_remap`, `pcie_link`, `nvlink`, `clocks_throttle` |

@@ -55,6 +55,12 @@ def annotate(result, ctx):
                 continue
             add(metric, mode[metric], rule, f'rdma_perf.{ctx.network_mode}.{metric}',
                 mode.get('threshold_source', 'config default'))
+    elif name == 'ipv6_rdma_perf':
+        ipv6 = cfg['rdma_perf'].get('ipv6', {})
+        add('bw_min_gbps', ipv6.get('bw_min_gbps'), '>=',
+            'rdma_perf.ipv6.bw_min_gbps')
+        add('lat_max_us', ipv6.get('lat_max_us'), '<=',
+            'rdma_perf.ipv6.lat_max_us')
     elif name.startswith('nccl_single_'):
         key = 'local_threshold_gbs' if name == 'nccl_single_allreduce' else 'local_alltoall_threshold_gbs'
         path = f'nccl.{key}'
@@ -66,7 +72,7 @@ def annotate(result, ctx):
             if gpu_count in sku_limits or str(gpu_count) in sku_limits:
                 path = f'nccl.{limits_key}.{ctx.sku}.{gpu_count}'
         add('largest-size in-place busbw (GB/s)', result.metrics.get('threshold_gbs'), '>=', path)
-    elif name.startswith('nccl_'):
+    elif name.startswith(('nccl_', 'ipv6_nccl_')):
         value = result.metrics.get('busbw_min_gbs')
         source = 'PDF example' if 'example reference' in result.metrics.get('threshold_source', '') else 'config default'
         add('largest-size busbw (GB/s), both placements', value, '>=',
@@ -92,18 +98,18 @@ def performance_values(name, metrics):
         return {f'gpu{gpu}/{bench}_gbs': values[0]
                 for gpu, benches in metrics.get('per_gpu', {}).items()
                 for bench, values in benches.items() if len(values) == 1}
-    if name in ('rdma_perf', 'rdma_bw', 'rdma_lat', 'rdma_read', 'rdma_send', 'gdr_perf'):
+    if name in ('rdma_perf', 'rdma_bw', 'rdma_lat', 'rdma_read', 'rdma_send', 'gdr_perf', 'ipv6_rdma_perf'):
         return {f'{r["server_device"]}/{key}': r[key] for r in metrics.get('rails', [])
                 for key in ('bw_gbps', 'lat_us') if r.get(key) is not None}
-    if name.startswith('nccl_') and metrics.get('largest'):
+    if name.startswith(('nccl_', 'ipv6_nccl_')) and metrics.get('largest'):
         return {label: metrics['largest'][label]['busbw'] for label in ('in_place', 'out_of_place')}
     return {}
 
 
 def _signature(ctx, result):
     """Reject different workloads even when the check names/scale are identical."""
-    section = 'rdma_perf' if result.name.startswith('rdma_') or result.name == 'gdr_perf' else (
-        'nccl' if result.name.startswith('nccl_') else result.name)
+    section = 'rdma_perf' if result.name.startswith('rdma_') or result.name in ('gdr_perf', 'ipv6_rdma_perf') else (
+        'nccl' if result.name.startswith('nccl_') or result.name.startswith('ipv6_nccl_') else result.name)
     options = dict(ctx.config.get(section, {}))
     # Include all workload options and limits, excluding build locations and reference data.
     for key in ('repository', 'source_dir', 'build_if_missing', 'build_timeout_s',
@@ -112,7 +118,7 @@ def _signature(ctx, result):
     if result.name in ('gpu_burn', 'gpu_fryer'):
         options['effective_duration_s'] = ctx.burn_duration_s(result.name)
     scale = len(result.metrics.get('nodes', ctx.nodes)) or 1
-    identity = {'sku': ctx.sku, 'mode': ctx.network_mode, 'scale': scale,
+    identity = {'sku': ctx.sku, 'mode': ctx.network_mode, 'ip_family': ctx.config.get('_ip_family', 'ipv4'), 'scale': scale,
                 'gpu_count': ctx.sku_config()['gpu_count'], 'level': ctx.config.get('_level'),
                 'options': options, 'mock': ctx.mock}
     return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest(), scale
