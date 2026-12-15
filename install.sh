@@ -156,7 +156,7 @@ if (( DO_SYSTEM )); then
       ;;
   esac
 
-  BUILD_PACKAGES=(git make cmake cargo curl)
+  BUILD_PACKAGES=(git make cmake cargo curl lrzsz)
   if (( CONTROL_PLANE )); then
     BUILD_PACKAGES=(git curl)
   fi
