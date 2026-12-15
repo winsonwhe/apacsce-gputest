@@ -4,6 +4,16 @@
 
 Validate NVIDIA GPU hosts with onboarding, stress, bandwidth, DCGM, RDMA and NCCL checks. Python 3.10+ and PyYAML are required; mock mode runs without a GPU.
 
+## Install
+
+```bash
+git clone https://github.com/winsonwhe/apacsce-gputest.git
+cd apacsce-gputest
+./install.sh
+```
+
+Use `./install.sh --control-plane` on a GPU-less jump host when tools must be built on remote inventory nodes. See [installation details](docs/installation.md).
+
 ## Quick start
 
 ```bash
@@ -15,6 +25,9 @@ python3 -m gputest.cli run --sku a10 --level ubuntu_basic --mock
 
 # Preview the extended matrix without executing workloads or SSH
 python3 -m gputest.cli run --sku gb300 --level ubuntu_extended --dry-run
+
+# Validate standard ubuntu image
+python3 -m gputest.cli run --sku gb300 --level ubuntu_extended --nodes host1,host2
 
 # Validate a customer image
 python3 -m gputest.cli run --sku gb300 --level custom_image_extended --nodes host1,host2
@@ -95,12 +108,4 @@ The configurable fields are `rack_max_hosts`, `cpu_sockets`, `cpu_cores_total`,
 `nvme_capacity_tb`. `fixture_prefix` selects mock files such as
 `fixtures/lscpu_<prefix>.txt`.
 
-## Install
 
-```bash
-git clone https://github.com/winsonwhe/apacsce-gputest.git
-cd apacsce-gputest
-./install.sh
-```
-
-Use `./install.sh --control-plane` on a GPU-less jump host when tools must be built on remote inventory nodes. See [installation details](docs/installation.md).

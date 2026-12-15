@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -222,13 +223,13 @@ def cmd_run(args, config: dict) -> None:
     jpath = write_json(results, run_meta, results_dir)
     mpath = write_markdown(results, run_meta, results_dir)
     ppath = write_pdf(results, run_meta, results_dir)
-    print(f"\nJSON (machine-readable): {jpath}")
-    print(f"Markdown (human-readable): {mpath}")
-    print(f"PDF (printable): {ppath}")
+    print(f"\nJSON (machine-readable): {os.path.relpath(jpath)}")
+    print(f"Markdown (human-readable): {os.path.relpath(mpath)}")
+    print(f"PDF (printable): {os.path.relpath(ppath)}")
     if ctx.dry_run:
         print("Raw output: not saved in dry-run mode")
     else:
-        print(f"Raw results: {results_dir}")
+        print(f"Raw results: {os.path.relpath(results_dir)}")
     return int(any(r.status == "FAIL" for r in results))
 
 
@@ -347,11 +348,7 @@ def cmd_report(args, _config: dict) -> None:
         for c in data.get("checks", [])
     ]
     write_markdown(results, {k: v for k, v in data.items() if k != "checks"}, result_dir)
-    write_pdf([Result(c['name'], c['status'], c.get('message', ''), c.get('metrics', {}),
-                      c.get('raw_output_file'), thresholds=c.get('thresholds', []),
-                      hints=c.get('hints', []), duration_s=c.get('duration_s', 0))
-               for c in data.get('checks', [])],
-              {k: v for k, v in data.items() if k != "checks"}, result_dir)
+    write_pdf(results, {k: v for k, v in data.items() if k != "checks"}, result_dir)
     print_summary(results)
 
 

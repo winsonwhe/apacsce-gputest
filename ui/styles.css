@@ -333,3 +333,19 @@ td strong { color: var(--ink); }
 .environment-table table { width: 100%; min-width: 520px; border-collapse: collapse; }
 .environment-table th, .environment-table td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid #e2e9ed; }
 .environment-table pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.environment-group { margin-top: 14px; }
+.environment-group h4 { margin: 0 0 5px; }
+.environment-group dl { margin: 0; }
+.environment-group dl div { display: grid; grid-template-columns: minmax(140px, 30%) 1fr; gap: 8px; padding: 5px 0; border-bottom: 1px solid #e2e9ed; }
+.environment-group dt { color: var(--ink-soft); }
+.environment-group dd { margin: 0; overflow-wrap: anywhere; }
+
+.node-result-summary { margin: 0.75rem 0 0; }
+.node-outcome { border-top: 1px solid var(--line, #e5e7eb); padding: 0.75rem 0; }
+.node-outcome h4 { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.35rem; font-size: 0.9rem; }
+.node-outcome p { margin: 0.25rem 0 0.55rem; }
+.node-outcome pre { margin: 0; max-height: 18rem; overflow: auto; }
+.node-name-list { margin: 0.35rem 0; }
+.node-name-list summary { cursor: pointer; color: var(--accent, #2563eb); font-size: 0.82rem; }
+.node-name-list p { font-size: 0.8rem; overflow-wrap: anywhere; }

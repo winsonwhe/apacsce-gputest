@@ -299,11 +299,24 @@ def existing_report_path(out_dir, extension):
     return path if path.is_file() else Path(out_dir) / f'results.{extension}'
 
 
+def report_commands(result):
+    """Return stress-test command headers without their recorded output."""
+    return [entry.split('\n', 1)[0] for entry in result.command_outputs
+            if isinstance(entry, str) and entry.startswith('# cmd: ')]
+
+
+def report_check_data(result):
+    data = {k: v for k, v in vars(result).items() if not k.startswith('_')}
+    if result.name in ('gpu_fryer', 'gpu_burn'):
+        data['command_outputs'] = report_commands(result)
+    return data
+
+
 def write_json(results, run_meta, out_dir):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     content = json.dumps({**run_meta, 'checks': [
-        {k: v for k, v in vars(r).items() if not k.startswith('_')} for r in results]}, indent=2,
+        report_check_data(r) for r in results]}, indent=2,
         allow_nan=False) + '\n'
     path = report_path(out_dir, 'json')
     path.write_text(content)
@@ -314,6 +327,28 @@ def _cell(value):
     text = json.dumps(value, sort_keys=True) if isinstance(value, (dict, list)) else str(value)
     return text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('|', '&#124;').replace('\n', '<br>')
 
+
+def node_result_groups(result):
+    """Group per-node diagnostics with identical content for compact reports."""
+    hosts = (result.metrics or {}).get('host_results')
+    if not isinstance(hosts, dict):
+        return []
+    groups = {}
+    for node, payload in hosts.items():
+        payload = payload if isinstance(payload, dict) else {}
+        key = json.dumps({k: payload.get(k) for k in ('status', 'message', 'metrics', 'thresholds', 'hints')},
+                         sort_keys=True, ensure_ascii=True, default=str)
+        groups.setdefault(key, {'nodes': [], 'payload': payload})['nodes'].append(node)
+    return list(groups.values())
+
+def compact_result_message(result):
+    """Return a short summary suitable for list/table views."""
+    groups = node_result_groups(result)
+    if not groups:
+        return result.message
+    total = len((result.metrics or {}).get('host_results', {}))
+    parts = [f"{len(group['nodes'])} node(s): {group['payload'].get('message', '')}" for group in groups]
+    return f"{total} nodes; " + '; '.join(parts)
 
 def write_markdown(results, run_meta, out_dir):
     out_dir = Path(out_dir)
@@ -335,9 +370,21 @@ def write_markdown(results, run_meta, out_dir):
     lines += ['', '| Check | Status | Summary | Threshold sources |', '|---|---|---|---|']
     for r in results:
         sources = ', '.join(dict.fromkeys(t['source'] for t in r.thresholds)) or 'No numeric threshold'
-        lines.append(f'| {_cell(r.name)} | {r.status} | {_cell(r.message)} | {sources} |')
+        lines.append(f'| {_cell(r.name)} | {r.status} | {_cell(compact_result_message(r))} | {sources} |')
     for r in results:
-        lines += ['', f'## {r.name} — {r.status}', '', r.message, '']
+        lines += ['', f'## {r.name} — {r.status}', '']
+        groups = node_result_groups(r)
+        if groups:
+            lines += [f'Per-node results ({len(groups)} unique outcome groups across {len((r.metrics or {}).get("host_results", {}))} nodes):', '',
+                      '| Nodes | Status | Summary |', '|---|---|---|']
+            for group in groups:
+                payload = group['payload']
+                lines.append('| ' + ' | '.join(_cell(v) for v in (', '.join(group['nodes']), payload.get('status', ''), payload.get('message', ''))) + ' |')
+            lines += ['', 'Details below are shown once per unique outcome group.', '']
+            detail_payloads = [group['payload'] for group in groups]
+        else:
+            lines += [r.message, '']
+            detail_payloads = [None]
         if r.thresholds:
             lines += ['| Host | Metric | Rule | Value | Source | Reference |', '|---|---|---|---|---|---|']
             for t in r.thresholds:
@@ -346,10 +393,21 @@ def write_markdown(results, run_meta, out_dir):
             lines.append('')
         if r.hints:
             lines += ['Troubleshooting:', ''] + [f'- {hint}' for hint in r.hints] + ['']
-        if r.metrics:
+        if groups:
+            for index, payload in enumerate(detail_payloads, 1):
+                lines += [f'### Outcome group {index}: {", ".join(groups[index - 1]["nodes"])}', '']
+                if payload.get('metrics'):
+                    lines += ['| Metric | Value |', '|---|---|']
+                    lines += [f'| {_cell(k)} | {_cell(v)} |' for k, v in payload['metrics'].items()]
+                    lines.append('')
+        elif r.metrics:
             lines += ['| Metric | Value |', '|---|---|']
             lines += [f'| {_cell(k)} | {_cell(v)} |' for k, v in r.metrics.items()]
             lines.append('')
+        if r.name in ('gpu_fryer', 'gpu_burn') and r.command_outputs:
+            commands = report_commands(r)
+            if commands:
+                lines += ['Commands:', '', '````text', *(c.replace('````', '` ` ` `') for c in commands), '````', '']
         if r.raw_output_file:
             raw_path = Path(r.raw_output_file).resolve()
             lines += [f'Raw output: [{raw_path.name}]({os.path.relpath(raw_path, out_dir.resolve())})', '']
@@ -359,7 +417,7 @@ def write_markdown(results, run_meta, out_dir):
                           '...(truncated; see raw file)' if len(raw) > 4000 else '', '````', '']
     payload = {'version': 1, 'meta': run_meta, 'checks': []}
     for result in results:
-        check = {k: v for k, v in vars(result).items() if not k.startswith('_')}
+        check = report_check_data(result)
         raw_path = Path(result.raw_output_file) if result.raw_output_file else None
         check['raw_output'] = result._raw or (raw_path.read_text(errors='replace')
                                                if raw_path and raw_path.is_file() else '')
@@ -441,8 +499,11 @@ def write_pdf(results, run_meta, out_dir):
             for threshold in result.thresholds:
                 lines.append(f'  threshold {threshold.get("metric")}: {threshold.get("rule")} '
                              f'{threshold.get("value")} ({threshold.get("source")})')
+        if result.name in ('gpu_fryer', 'gpu_burn'):
+            lines.extend('  command: ' + command.removeprefix('# cmd: ')
+                         for command in report_commands(result))
         lines.append('')
-    path = out_dir / 'results.pdf'
+    path = report_path(out_dir, 'pdf')
     _pdf_document(lines, path)
     return path
 

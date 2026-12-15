@@ -170,6 +170,20 @@ def test_cli_default_level_for_burn_selection(tmp_path, capsys, selection, level
     assert ctx.config['_level'] == expected
 
 
+def test_cli_displays_relative_report_paths(tmp_path, monkeypatch, capsys):
+    ctx = context(tmp_path)
+    output = tmp_path / 'run-example'
+    args = build_parser().parse_args(['run', '--sku', 'gb300', '--mock', '--tests', 'gpu_topology',
+                                     '--output-dir', str(output)])
+    monkeypatch.chdir(tmp_path)
+    cmd_run(args, ctx.config)
+    text = capsys.readouterr().out
+    for extension in ('json', 'md', 'pdf'):
+        assert f'run-example/results-run-example.{extension}' in text
+    assert 'Raw results: run-example' in text
+    assert str(tmp_path) not in text
+
+
 def test_cli_reports_failure_with_nonzero_status_and_rerenders(tmp_path, monkeypatch):
     ctx = context(tmp_path)
     args = build_parser().parse_args(['run', '--sku', 'gb300', '--mock', '--tests', 'gpu_topology',
@@ -235,3 +249,42 @@ def test_unknown_check_fails_and_missing_tool_cannot_be_saved(tmp_path, monkeypa
     monkeypatch.setattr(ctx, 'run', lambda *a, **k: RunResult('', 'missing', 127, 0))
     result = run_checks(['nvbandwidth'], ctx)[-1]
     assert result.status == 'FAIL' and not ctx.baseline_file.exists()
+
+
+def test_markdown_groups_identical_per_node_outcomes(tmp_path):
+    from gputest.reporting import write_markdown
+    hosts = {f'gpu-{i}': {'status': 'PASS', 'message': 'GPU collected',
+                          'metrics': {'gpu_count': 4}, 'thresholds': [], 'hints': []}
+             for i in range(12)}
+    hosts['gpu-11'] = {'status': 'WARN', 'message': 'driver mismatch',
+                       'metrics': {'gpu_count': 3}, 'thresholds': [], 'hints': ['check driver']}
+    result = Result('nvidia_smi', 'WARN', '12 nodes checked',
+                    {'nodes': list(hosts), 'hosts': {n: p['metrics'] for n, p in hosts.items()},
+                     'host_results': hosts})
+    text = write_markdown([result], {'run_id': 'group-test'}, tmp_path).read_text()
+    assert '2 unique outcome groups across 12 nodes' in text
+    assert text.split('## Machine-readable report')[0].count('GPU collected') == 2
+    assert 'gpu-0, gpu-1' in text
+    assert 'driver mismatch' in text
+
+@pytest.mark.parametrize('name', ['gpu_fryer', 'gpu_burn'])
+def test_stress_reports_keep_commands_without_command_output(tmp_path, name):
+    from gputest.core import Result, write_pdf
+
+    result = Result(name, 'PASS', _raw='check output', command_outputs=[
+        '# cmd: stress --duration 60\nlarge command output\n',
+        '# cmd: nvidia-smi\nsample output\n',
+    ])
+    expected = ['# cmd: stress --duration 60', '# cmd: nvidia-smi']
+    data = json.loads(write_json([result], {}, tmp_path).read_text())
+    assert data['checks'][0]['command_outputs'] == expected
+    markdown = write_markdown([result], {}, tmp_path).read_text()
+    payload = json.loads(markdown.split('## Machine-readable report\n\n```json\n')[1].split('\n```')[0])
+    assert payload['checks'][0]['command_outputs'] == expected
+    assert payload['checks'][0]['raw_output'] == 'check output'
+    assert 'large command output' not in markdown and 'sample output' not in markdown
+    assert '# cmd: stress --duration 60' in markdown
+    pdf = write_pdf([result], {}, tmp_path).read_bytes()
+    assert b'command: stress --duration 60' in pdf
+    assert b'large command output' not in pdf and b'sample output' not in pdf
+    assert result.command_outputs[0].endswith('large command output\n')

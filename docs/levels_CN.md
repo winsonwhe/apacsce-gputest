@@ -9,7 +9,7 @@
 | `custom_image_basic` | `image_inventory`、`tool_inventory` 镜像门禁，加 `ubuntu_basic` | 客户镜像门禁和基线验证 |
 | `custom_image_extended` | `image_inventory`、`tool_inventory` 镜像门禁，加 `ubuntu_extended` | 客户镜像门禁和扩展验证 |
 
-`basic` 是 `ubuntu_basic` 的别名，`extended` 是 `ubuntu_extended` 的别名。旧的 `standard` 仅为兼容保留，新命令不要再使用。
+`basic` 是 `ubuntu_basic` 的别名，`extended` 是 `ubuntu_extended` 的别名。
 
 NCCL 测试名称为 `nccl_single_allreduce`、`nccl_single_alltoall`、
 `nccl_multi_allreduce` 和 `nccl_multi_alltoall`。IPv6 测试只加入 extended

@@ -430,7 +430,7 @@ def make_handler(controller):
                         report = existing_report_path(directory / 'output', 'md')
                         self.send_data(report.read_bytes(), 'text/plain; charset=utf-8') if report.exists() else self.send_data({'error': 'report not available'}, status=404)
                     elif len(parts) == 5 and parts[4] == 'pdf':
-                        report = directory / 'output' / 'results.pdf'
+                        report = existing_report_path(directory / 'output', 'pdf')
                         if report.exists():
                             self.send_data(report.read_bytes(), 'application/pdf')
                         else:

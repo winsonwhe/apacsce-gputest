@@ -491,8 +491,19 @@ def run_checks(
                     with ThreadPoolExecutor(max_workers=ctx.config['executor']['parallelism']) as pool:
                         host_results = list(pool.map(run_host, enumerate(ctx.nodes)))
                 status = max((r.status for r in host_results), key=['PASS', 'SKIP', 'WARN', 'FAIL'].index)
+                host_payload = {
+                    n: {
+                        'status': r.status,
+                        'message': r.message,
+                        'metrics': r.metrics,
+                        'thresholds': r.thresholds,
+                        'hints': r.hints,
+                    }
+                    for n, r in zip(ctx.nodes, host_results)
+                }
                 result = Result(name, status, '; '.join(f'{n}: {r.message}' for n, r in zip(ctx.nodes, host_results)),
-                                {'nodes': ctx.nodes, 'hosts': {n: r.metrics for n, r in zip(ctx.nodes, host_results)}},
+                                {'nodes': ctx.nodes, 'hosts': {n: r.metrics for n, r in zip(ctx.nodes, host_results)},
+                                 'host_results': host_payload},
                                 _raw='\n'.join(f'{n}: {r.status}\n{r._raw}' for n, r in zip(ctx.nodes, host_results)))
                 if name == 'software_versions':
                     fingerprints = {n: tuple(sorted(r.metrics.get('versions', {}).items()))
@@ -515,7 +526,8 @@ def run_checks(
             for command_file in sorted(set(ctx.results_dir.rglob('*.txt')) - previous_files):
                 content = command_file.read_text(errors='replace')
                 if content.startswith('# cmd: '):
-                    result.command_outputs.append(content)
+                    result.command_outputs.append(content.split('\n', 1)[0]
+                                                  if name in ('gpu_fryer', 'gpu_burn') else content)
 
         if result._raw and not ctx.dry_run:
             ctx.results_dir.mkdir(parents=True, exist_ok=True)

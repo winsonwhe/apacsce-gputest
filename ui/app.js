@@ -206,7 +206,59 @@ function renderResults(checks, jobStatus) {
   });
   const description = groups.map(group => `${group.label}: ${group.count}`).join(', ');
   $('result-summary').innerHTML = `<div class="result-overview"><div class="result-chart" role="img" aria-label="${escapeHtml(`Check results: ${description}`)}" style="background:conic-gradient(${segments.join(',')})"><div class="result-chart-center"><strong>${checks.length}</strong><span>checks</span></div></div><div class="result-breakdown"><div><h3>Check results</h3><p>Results by check status</p></div><div class="result-counts">${groups.map(group => `<div class="result-count"><span class="result-swatch" style="background:${group.color}"></span><span>${group.label}</span><strong>${group.count}</strong></div>`).join('')}</div></div></div><h3 class="result-list-title">Check details <span>${checks.length}</span></h3>`;
-  $('result-checks').innerHTML=checks.map(c=>`<details class="result-check"><summary><span class="status-pill ${escapeHtml(String(c.status || '').toLowerCase())}">${escapeHtml(c.status)}</span> ${escapeHtml(c.name)} <small>${Number(c.duration_s || 0).toFixed(1)}s</small> — ${escapeHtml(c.message)}</summary><pre>${escapeHtml(JSON.stringify({metrics:c.metrics,thresholds:c.thresholds,hints:c.hints},null,2))}</pre>${c.raw_output_file?`<a class="text-button" target="_blank" rel="noopener" href="/api/runs/${idForRaw()}/raw?file=${encodeURIComponent(c.raw_output_file)}">Open raw command and output →</a>`:''}</details>`).join('');
+  $('result-checks').innerHTML=checks.map(c=>{
+    const hosts=c.metrics?.host_results;
+    let body;
+    if(hosts && typeof hosts==='object'){
+      const groups=groupHostResults(hosts);
+      body=`<div class="node-result-summary"><p class="help">${groups.length} unique outcomes across ${Object.keys(hosts).length} nodes. Details are shown once per outcome.</p>${groups.map((g,i)=>{
+        const names=g.nodes.length>8?`${g.nodes.length} nodes` : g.nodes.join(', ');
+        const nodeList=g.nodes.length>8?`<details class="node-name-list"><summary>Show node names</summary><p>${escapeHtml(g.nodes.join(', '))}</p></details>`:'';
+        const payload={metrics:g.payload.metrics,thresholds:g.payload.thresholds,hints:g.payload.hints};
+        return `<section class="node-outcome"><h4><span class="status-pill ${escapeHtml(String(g.payload.status||'').toLowerCase())}">${escapeHtml(g.payload.status||'')}</span> ${escapeHtml(names)}</h4><p>${escapeHtml(g.payload.message||'')}</p>${nodeList}<pre>${escapeHtml(JSON.stringify(payload,null,2))}</pre></section>`;
+      }).join('')}</div>`;
+    } else {
+      body=`<pre>${escapeHtml(JSON.stringify({metrics:c.metrics,thresholds:c.thresholds,hints:c.hints},null,2))}</pre>`;
+    }
+    const summaryMessage=hosts&&typeof hosts==='object'?`${Object.keys(hosts).length} nodes; ${groupHostResults(hosts).map(g=>`${g.nodes.length} node(s): ${g.payload.message||''}`).join('; ')}`:c.message;
+    return `<details class="result-check"><summary><span class="status-pill ${escapeHtml(String(c.status || '').toLowerCase())}">${escapeHtml(c.status)}</span> ${escapeHtml(c.name)} <small>${Number(c.duration_s || 0).toFixed(1)}s</small> — ${escapeHtml(summaryMessage)}</summary>${body}${c.raw_output_file?`<a class="text-button" target="_blank" rel="noopener" href="/api/runs/${idForRaw()}/raw?file=${encodeURIComponent(c.raw_output_file)}">Open raw command and output →</a>`:''}</details>`;
+  }).join('');
+}
+function groupHostResults(hosts){
+  const groups=[]; const byKey=new Map();
+  Object.entries(hosts).forEach(([node,payload])=>{
+    const value=payload||{};
+    const key=JSON.stringify({status:value.status,message:value.message,metrics:value.metrics,thresholds:value.thresholds,hints:value.hints});
+    let group=byKey.get(key);
+    if(!group){group={nodes:[],payload:value};byKey.set(key,group);groups.push(group);}
+    group.nodes.push(node);
+  });
+  return groups;
+}
+function environmentSummary(data, escape) {
+  const system = data.system || {}, checks = data.checks || {};
+  const value = key => system[key]?.status === 'collected' ? system[key].value : null;
+  const metrics = key => checks[key]?.metrics || {};
+  const cpu = value('cpu') || {}, memory = value('memory') || {}, os = value('os') || {};
+  const gpu = metrics('nvidia_smi'), nic = metrics('bom_nic_inventory'), disk = metrics('local_nvme');
+  const versions = metrics('software_versions').versions || {};
+  const unique = values => [...new Set((values || []).filter(v => v !== null && v !== undefined && v !== ''))].join(', ');
+  const versionOutput = name => Object.entries(versions).find(([key]) => key.split('/').pop() === name)?.[1];
+  const version = (text, pattern) => text ? (String(text).match(pattern)?.[1] || null) : null;
+  const cuda = version(versionOutput('nvcc'), /release\s+([\d.]+)/i);
+  const ofed = version(versionOutput('ofed_info'), /(?:OFED[-\s]*)([\d.\-]+)/i);
+  const dcgm = version(versionOutput('dcgmi'), /(?:version\s*[: ]\s*)([\d.]+)/i);
+  const fabric = version(versionOutput('nvidia-fabricmanager'), /(?:version\s*[: ]\s*)([\d.]+)/i);
+  const gb = n => Number.isFinite(Number(n)) && Number(n)>0 ? `${(Number(n)/1024**3).toFixed(1)} GiB` : null;
+  const gpuNames = unique(gpu.gpu_models || (gpu.gpus || []).map(g => g.name));
+  const gpuMemory = unique((gpu.gpus || []).map(g => g.memory_total_mib != null ? `${g.memory_total_mib} MiB` : null));
+  const nicParts = [['RDMA',nic.rdma_nic_count],['Frontend',nic.host_nic_count],['Smart NIC',nic.smart_nic_count]].filter(([,n])=>n!=null).map(([name,n])=>`${name}: ${n}`);
+  const groups = [
+    ['Hardware Specifications', [['CPU', cpu.model], ['CPU topology', cpu.logical_cpus != null ? `${cpu.logical_cpus} logical CPUs${cpu.sockets != null ? ` · ${cpu.sockets} sockets` : ''}` : null], ['System memory', gb(memory.total_bytes)], ['GPU', gpuNames ? `${gpu.gpu_count != null ? gpu.gpu_count+' × ' : ''}${gpuNames}` : null], ['GPU memory', gpuMemory || null], ['Network adapters', nicParts.join(' · ') || null], ['NVMe', disk.nvme_count != null ? `${disk.nvme_count} drives${disk.models?.length ? ' · '+unique(disk.models) : ''}` : null]]],
+    ['Operating Systems', [['Operating system', os.pretty_name || os.id], ['Kernel', value('kernel')]]],
+    ['Software Versions', [['NVIDIA driver', unique(gpu.driver_versions) || null], ['CUDA compiler', cuda], ['OFED', ofed], ['DCGM', dcgm], ['Fabric Manager', fabric], ['NCCL package', value('nccl_package')]]]
+  ];
+  return groups.map(([title,rows])=>`<section class="environment-group"><h4>${escape(title)}</h4><dl>${rows.map(([label,item])=>`<div><dt>${escape(label)}</dt><dd>${escape(item ?? 'Not available')}</dd></div>`).join('')}</dl></section>`).join('');
 }
 function renderEnvironment(environment, jobStatus) {
   const container = $('result-environment');
@@ -214,8 +266,7 @@ function renderEnvironment(environment, jobStatus) {
     container.innerHTML = `<h3>Test environment</h3><p class="help">${['created','running'].includes(jobStatus) ? 'Environment information will appear when the run finishes.' : 'No environment snapshot is available for this report.'}</p>`;
     return;
   }
-  const format = value => escapeHtml(typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value ?? 'Unavailable'));
-  container.innerHTML = `<h3>Test environment</h3><p class="help">System information and inventory checks collected for this run. Check status may summarize multiple nodes; available fields depend on the selected checks.</p><p class="help">Not reported: ${escapeHtml((environment.not_reported || []).join(', ') || 'none')}</p>` + Object.entries(environment.nodes).map(([node, data]) => `<details class="environment-node" open><summary>${escapeHtml(node)}</summary><div class="environment-table"><table><thead><tr><th>Source</th><th>Status</th><th>Details</th></tr></thead><tbody>${Object.entries(data.system || {}).map(([name, item]) => `<tr><td>${escapeHtml(name)}</td><td>${escapeHtml(item.status)}</td><td><pre>${format(item.value ?? item.reason)}</pre></td></tr>`).join('')}${Object.entries(data.checks || {}).map(([name, item]) => `<tr><td>${escapeHtml(name)}</td><td>${escapeHtml(item.status)}</td><td><pre>${format(Object.keys(item.metrics || {}).length ? item.metrics : item.summary)}</pre></td></tr>`).join('')}</tbody></table></div></details>`).join('');
+  container.innerHTML = `<h3>Test environment</h3><p class="help">Key information collected per node. Availability depends on the selected checks and tools.</p>` + Object.entries(environment.nodes).map(([node, data]) => `<details class="environment-node" open><summary>${escapeHtml(node)}</summary>${environmentSummary(data, escapeHtml)}</details>`).join('');
 }
 function idForRaw() { return encodeURIComponent(state.current); }
 function renderProgress(progress, jobStatus) {

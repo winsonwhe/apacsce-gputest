@@ -436,6 +436,7 @@ class TestReportWriters:
 
     def test_pdf_written_with_concrete_metrics(self, tmp_path):
         path = write_pdf(self._results(), self._meta(), tmp_path)
+        assert path.name == f'results-{tmp_path.name}.pdf'
         data = path.read_bytes()
         assert data.startswith(b'%PDF-1.4')
         assert b'nvidia_smi' in data and b'gpu_count' in data

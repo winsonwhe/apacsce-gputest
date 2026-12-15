@@ -9,7 +9,7 @@ Levels use an environment prefix and a validation depth. `extended` adds checks 
 | `custom_image_basic` | `image_inventory` and `tool_inventory`, then `ubuntu_basic` | Gate and baseline validation for a customer image |
 | `custom_image_extended` | `image_inventory` and `tool_inventory`, then `ubuntu_extended` | Gate and extended validation for a customer image |
 
-`basic` is an alias for `ubuntu_basic`; `extended` is an alias for `ubuntu_extended`. The former `standard` name remains only as a compatibility alias and should not be used in new commands.
+`basic` is an alias for `ubuntu_basic`; `extended` is an alias for `ubuntu_extended`. 
 
 The NCCL checks are named `nccl_single_allreduce`, `nccl_single_alltoall`,
 `nccl_multi_allreduce` and `nccl_multi_alltoall`. The IPv6 checks are included

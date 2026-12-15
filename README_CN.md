@@ -4,6 +4,16 @@
 
 使用预检、压力、带宽、DCGM、RDMA 和 NCCL 检查验证 NVIDIA GPU 主机。要求 Python 3.10+ 和 PyYAML；模拟模式无需 GPU。
 
+## 安装
+
+```bash
+git clone https://github.com/winsonwhe/apacsce-gputest.git
+cd apacsce-gputest
+./install.sh
+```
+
+无 GPU 的跳板机可使用 `./install.sh --control-plane`，让 GPU 工具在远程清单节点构建。详见[安装说明](docs/installation_CN.md)。
+
 ## 快速开始
 
 ```bash
@@ -15,6 +25,9 @@ python3 -m gputest.cli run --sku a10 --level ubuntu_basic --mock
 
 # 只预览扩展矩阵，不执行负载或 SSH
 python3 -m gputest.cli run --sku gb300 --level ubuntu_extended --dry-run
+
+# 在ubuntu标准镜像实际运行
+python3 -m gputest.cli run --sku gb300 --level ubuntu_extended --nodes host1,host2
 
 # 验证客户镜像
 python3 -m gputest.cli run --sku gb300 --level custom_image_extended --nodes host1,host2
@@ -78,12 +91,4 @@ IPv6 RDMA 和 NCCL 检查至少需要两台主机；未配置的端点或阈值�
 
 存储、Lustre、对象存储和其他站点专用检查默认按需选择。详见[完整测试目录](docs/test-catalog_CN.md)。
 
-## 安装
 
-```bash
-git clone https://github.com/winsonwhe/apacsce-gputest.git
-cd apacsce-gputest
-./install.sh
-```
-
-无 GPU 的跳板机可使用 `./install.sh --control-plane`，让 GPU 工具在远程清单节点构建。详见[安装说明](docs/installation_CN.md)。
