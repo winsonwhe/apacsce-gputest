@@ -327,9 +327,9 @@ fi
 
 if (( DO_SSH )); then
   mkdir -p "${SSH_DIR}"
-  chmod 700 "${SSH_DIR}"
+  sudo chmod 700 "${SSH_DIR}"
   if [[ -f "${SSH_KEY}" ]]; then
-    chmod 400 "${SSH_KEY}"
+    sudo chmod 400 "${SSH_KEY}"
     echo "[INFO] ${SSH_KEY} already exists; keeping it."
   else
     echo "Paste the PEM private key for the test nodes, then press Ctrl+D:"
