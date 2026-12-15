@@ -323,10 +323,12 @@ def cmd_setup_ssh(args, config: dict) -> None:
 # ---------------------------------------------------------------------------
 
 def cmd_report(args, _config: dict) -> None:
+    from gputest.reporting import existing_report_path
+
     result_dir = Path(args.result_dir)
-    json_path = result_dir / "results.json"
+    json_path = existing_report_path(result_dir, 'json')
     if not json_path.exists():
-        print(f"No results.json in {result_dir}", file=sys.stderr)
+        print(f"No JSON report in {result_dir}", file=sys.stderr)
         sys.exit(1)
 
     data = json.loads(json_path.read_text())

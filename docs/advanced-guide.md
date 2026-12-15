@@ -507,8 +507,10 @@ per GMF, never one domain spanning multiple racks.
 
 ## Reports and thresholds
 
-Each run writes `results.json`, `results.md` and complete raw command logs under
-`results/run-<timestamp>/` (override with `--output-dir`). Markdown contains an
+Each run writes `results-<directory>.json`, `results-<directory>.md` and complete
+raw command logs under `results/run-<timestamp>/` (override with `--output-dir`).
+Controller runs use the full job directory ID as the label. Older reports with
+the names `results.json` and `results.md` can still be read. Markdown contains an
 overview table, per-check measurements, threshold rules/values/sources, raw
 excerpts and troubleshooting hints for every WARN/FAIL. JSON exposes the same
 `metrics`, `thresholds` and `hints` fields. The terminal shows a short summary;

@@ -23,7 +23,7 @@ import yaml
 
 import gputest.checks  # noqa: F401
 from gputest.core import get_registry, load_config
-from gputest.reporting import comparison_pdf
+from gputest.reporting import comparison_pdf, existing_report_path
 
 ROOT = Path(__file__).resolve().parent.parent
 UI_ROOT = ROOT / 'ui'
@@ -410,7 +410,7 @@ def make_handler(controller):
                         for run_id in ids:
                             directory = controller.job_dir(run_id)
                             job = controller.job(run_id)
-                            result = read_json(directory / 'output' / 'results.json', None)
+                            result = read_json(existing_report_path(directory / 'output', 'json'), None)
                             if not job or not isinstance(result, dict):
                                 raise ValueError('run result not available')
                             payloads.append({**result, 'title': job.get('title') or run_id[:12]})
@@ -422,12 +422,12 @@ def make_handler(controller):
                     if not job:
                         self.send_data({'error': 'run not found'}, status=404)
                     elif len(parts) == 4:
-                        self.send_data({'job': job, 'result': read_json(directory / 'output' / 'results.json', None),
+                        self.send_data({'job': job, 'result': read_json(existing_report_path(directory / 'output', 'json'), None),
                                         'log': (directory / 'run.log').read_text(errors='replace') if (directory / 'run.log').exists() else ''})
                     elif len(parts) == 5 and parts[4] == 'progress':
                         self.send_data(controller.progress(parts[3]))
                     elif len(parts) == 5 and parts[4] == 'markdown':
-                        report = directory / 'output' / 'results.md'
+                        report = existing_report_path(directory / 'output', 'md')
                         self.send_data(report.read_bytes(), 'text/plain; charset=utf-8') if report.exists() else self.send_data({'error': 'report not available'}, status=404)
                     elif len(parts) == 5 and parts[4] == 'pdf':
                         report = directory / 'output' / 'results.pdf'

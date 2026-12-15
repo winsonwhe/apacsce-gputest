@@ -42,8 +42,10 @@ def test_dry_run_creates_persistent_reports_and_uses_configured_ssh(tmp_path):
     assert 'Port 2222' in (directory / 'ssh_config').read_text()
     assert 'User opc' in (directory / 'ssh_config').read_text()
     assert '[dry-run]' in (directory / 'run.log').read_text()
-    assert (directory / 'output' / 'results.json').exists()
-    assert (directory / 'output' / 'results.md').exists()
+    assert (directory / 'output' / f"results-{job['id']}.json").exists()
+    assert (directory / 'output' / f"results-{job['id']}.md").exists()
+    assert not (directory / 'output' / 'results.json').exists()
+    assert not (directory / 'output' / 'results.md').exists()
     assert (directory / 'output' / 'results.pdf').exists()
     assert Controller(tmp_path).jobs()[0]['id'] == job['id']
 
@@ -62,6 +64,42 @@ def test_progress_reports_log_tail_and_elapsed_time(tmp_path):
     assert progress['log_bytes'] > 0
     assert any('dry-run' in line for line in progress['last_lines'])
     assert progress['active'] is False
+
+
+@pytest.mark.parametrize('legacy', [False, True])
+def test_report_endpoints_read_current_and_legacy_files(tmp_path, legacy):
+    from gputest.core import Result
+    from gputest.reporting import write_json, write_markdown
+
+    controller = Controller(tmp_path)
+    ids = ['a' * 32, 'b' * 32]
+    for job_id in ids:
+        directory = controller.job_dir(job_id)
+        output = directory / 'output'
+        output.mkdir(parents=True)
+        controller.write_json(directory / 'job.json', {'id': job_id, 'status': 'completed'})
+        results = [Result('example', 'PASS', 'ok')]
+        json_path = write_json(results, {'run_id': job_id}, output)
+        md_path = write_markdown(results, {'run_id': job_id}, output)
+        if legacy:
+            json_path.rename(output / 'results.json')
+            md_path.rename(output / 'results.md')
+
+    handler = object.__new__(api_server.make_handler(controller))
+    sent = []
+    handler.send_data = lambda data, content_type=None, status=200: sent.append((data, status))
+    for url in (f'/api/runs/{ids[0]}', f'/api/runs/{ids[0]}/markdown',
+                f'/api/compare/pdf?ids={ids[0]},{ids[1]}'):
+        handler.path = url
+        handler.do_GET()
+        data, status = sent.pop()
+        assert status == 200
+        if url.endswith(ids[0]):
+            assert data['result']['checks'][0]['name'] == 'example'
+        elif url.endswith('/markdown'):
+            assert b'example' in data
+        else:
+            assert data.startswith(b'%PDF')
 
 
 def test_run_requires_registered_checks_and_configured_nodes(tmp_path):

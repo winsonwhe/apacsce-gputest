@@ -59,6 +59,10 @@ def test_report_sources_hints_escape_and_raw_lines(tmp_path):
     results.append(failure)
     jpath = write_json(results, {'sku': 'gb300'}, tmp_path)
     mpath = write_markdown(results, {'sku': 'gb300'}, tmp_path)
+    assert jpath.name == f'results-{tmp_path.name}.json'
+    assert mpath.name == f'results-{tmp_path.name}.md'
+    assert not (tmp_path / 'results.json').exists()
+    assert not (tmp_path / 'results.md').exists()
     data = json.loads(jpath.read_text())
     assert data['checks'][1]['hints'] and data['checks'][1]['thresholds']
     text = mpath.read_text()
@@ -172,11 +176,19 @@ def test_cli_reports_failure_with_nonzero_status_and_rerenders(tmp_path, monkeyp
                                      '--output-dir', str(tmp_path)])
     monkeypatch.setattr('gputest.parsers.parse_gpu_topology', lambda text: {'gpus': [], 'nics': []})
     assert cmd_run(args, ctx.config) == 1
-    data = json.loads((tmp_path / 'results.json').read_text())
+    data = json.loads((tmp_path / f'results-{tmp_path.name}.json').read_text())
     assert data['checks'][0]['hints']
-    (tmp_path / 'results.md').unlink()
+    report = tmp_path / f'results-{tmp_path.name}.md'
+    report.unlink()
     cmd_report(type('Args', (), {'result_dir': str(tmp_path)})(), ctx.config)
-    assert 'Troubleshooting:' in (tmp_path / 'results.md').read_text()
+    assert 'Troubleshooting:' in report.read_text()
+
+
+def test_report_rerenders_legacy_json(tmp_path):
+    (tmp_path / 'results.json').write_text(json.dumps({'run_id': 'old', 'checks': []}))
+    cmd_report(type('Args', (), {'result_dir': str(tmp_path)})(), {})
+    assert (tmp_path / f'results-{tmp_path.name}.md').exists()
+    assert not (tmp_path / 'results.md').exists()
 
 
 def test_extended_dry_run_cannot_execute_or_write_baseline(tmp_path, monkeypatch):

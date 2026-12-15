@@ -282,13 +282,31 @@ def collect_environment(ctx, results):
             'not_reported': [name for name in inventory_checks if name not in selected], 'nodes': nodes}
 
 
+def report_path(out_dir, extension):
+    """Return the directory-labelled report path for a CLI or controller run."""
+    out_dir = Path(out_dir).resolve()
+    directory = out_dir.name
+    # Controller jobs store their output one level below the UUID directory.
+    if directory == 'output' and len(out_dir.parent.name) == 32 and all(
+            c in '0123456789abcdef' for c in out_dir.parent.name):
+        directory = out_dir.parent.name
+    return out_dir / f'results-{directory}.{extension}'
+
+
+def existing_report_path(out_dir, extension):
+    """Prefer the current name, but allow reports produced by older versions."""
+    path = report_path(out_dir, extension)
+    return path if path.is_file() else Path(out_dir) / f'results.{extension}'
+
+
 def write_json(results, run_meta, out_dir):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / 'results.json'
-    path.write_text(json.dumps({**run_meta, 'checks': [
+    content = json.dumps({**run_meta, 'checks': [
         {k: v for k, v in vars(r).items() if not k.startswith('_')} for r in results]}, indent=2,
-        allow_nan=False) + '\n')
+        allow_nan=False) + '\n'
+    path = report_path(out_dir, 'json')
+    path.write_text(content)
     return path
 
 
@@ -300,7 +318,6 @@ def _cell(value):
 def write_markdown(results, run_meta, out_dir):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / 'results.md'
     lines = [f'# gputest run — {run_meta.get("run_id", "")}', '']
     lines += [f'- **{key}**: {_cell(value)}' for key, value in run_meta.items() if key != 'environment']
     environment = run_meta.get('environment', {})
@@ -350,6 +367,7 @@ def write_markdown(results, run_meta, out_dir):
     # A JSON code block keeps the Markdown readable and permits offline import.
     lines += ['', '## Machine-readable report', '', '```json',
               json.dumps(payload, ensure_ascii=True, allow_nan=False).replace('`', '\\u0060'), '```']
+    path = report_path(out_dir, 'md')
     path.write_text('\n'.join(lines) + '\n')
     return path
 

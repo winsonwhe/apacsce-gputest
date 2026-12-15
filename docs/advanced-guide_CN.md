@@ -285,7 +285,7 @@ IMEX 仅用于 GB300，并在启用 MNNVL 的 NCCL 前检查。已有节点文�
 
 ## 报告和阈值
 
-每次运行在 `results/run-<timestamp>/` 下写入 `results.json`、`results.md` 和完整原始命令日志，可通过 `--output-dir` 覆盖。Markdown 包含概览表、各检查测量值、阈值规则/数值/来源、原始输出摘录，以及每个 WARN/FAIL 的排障提示。JSON 包含相同的 `metrics`、`thresholds` 和 `hints` 字段。终端显示简要汇总；任何检查失败时退出码为 1，否则为 0（WARN/SKIP 仍会显示）。重新生成 Markdown 并打印汇总：
+每次运行在 `results/run-<timestamp>/` 下写入 `results-<directory>.json`、`results-<directory>.md` 和完整原始命令日志，可通过 `--output-dir` 覆盖。Controller 运行使用完整的任务目录 ID 作为编号；仍可读取旧版固定文件名的报告。Markdown 包含概览表、各检查测量值、阈值规则/数值/来源、原始输出摘录，以及每个 WARN/FAIL 的排障提示。JSON 包含相同的 `metrics`、`thresholds` 和 `hints` 字段。终端显示简要汇总；任何检查失败时退出码为 1，否则为 0（WARN/SKIP 仍会显示）。重新生成 Markdown 并打印汇总：
 
 ```bash
 python3 -m gputest.cli report results/run-YYYYMMDD-HHMMSS

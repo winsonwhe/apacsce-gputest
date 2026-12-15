@@ -259,7 +259,7 @@ def test_cli_level_reaches_check(ctx, monkeypatch, tmp_path):
     ctx.config['network']['mode'] = 'single_plane'
     monkeypatch.chdir(tmp_path)
     cli.cmd_run(args, ctx.config)
-    report = next(tmp_path.glob('results/*/results.json'))
+    report = next(tmp_path.glob('results/*/results-*.json'))
     assert json.loads(report.read_text())['checks'][0]['metrics']['level'] == 1
     assert json.loads(report.read_text())['checks'][0]['status'] == 'PASS'
 
