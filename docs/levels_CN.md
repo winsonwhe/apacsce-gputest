@@ -11,18 +11,12 @@
 
 `basic` 是 `ubuntu_basic` 的别名，`extended` 是 `ubuntu_extended` 的别名。
 
-NCCL 测试名称为 `nccl_single_allreduce`、`nccl_single_alltoall`、
-`nccl_multi_allreduce` 和 `nccl_multi_alltoall`。IPv6 测试只加入 extended
-等级，包括 `ipv6_config`、`ipv6_dns`、`ipv6_connectivity`、`ipv6_oci`、
-`ipv6_tcp_bandwidth`、`ipv6_rdma_perf`、`ipv6_nccl_multi_allreduce` 和
-`ipv6_nccl_multi_alltoall`。
-
-当前配置的完整测试项为：
+网络检查对两种地址族使用相同名称：`network_config(v4 or v6)`、`network_dns(v4 or v6)`、`network_oci(v4 or v6)`、`network_ping(v4 or v6)`、`tcp_bandwidth(v4 or v6)`、`rdma_bw(v4 or v6)`、`rdma_lat(v4 or v6)`、`nccl_multi_allreduce(v4 or v6)` 和 `nccl_multi_alltoall(v4 or v6)`。通过 `--ip-family` 选择，默认 IPv4。
 
 - `ubuntu_basic` / `basic`（22 项）：`network_mode`、`nvidia_smi`、`software_versions`、`numa_topology`、`numa_affinity`、`rdma_iface`、`rdma_link`、`gpu_topology`、`imex`、`local_nvme`、`rdma_bw`、`gpudirect_rdma`、`gdr_perf`、`rdma_lat`、`nccl_single_allreduce`、`nccl_single_alltoall`、`nccl_multi_allreduce`、`nccl_multi_alltoall`、`gpu_fryer`、`nvbandwidth`、`babelstream`、`dcgmi`。
-- `ubuntu_extended` / `extended`（50 项）：包含全部 basic 测试，并增加 `cpu_inventory`、`memory_inventory`、`bom_nic_inventory`、`rack_capacity`、`oca_version`、`fabricmanager`、`ssh_connectivity`、`kernel_xid`、`ecc_remap`、`pcie_link`、`nvlink`、`clocks_throttle`、`rdma_read`、`rdma_send`、`gpu_burn`、`network_ping`、`tcp_bandwidth`、`nic_inventory`、`mis_cabling`、`link_flapping`、`ipv6_config`、`ipv6_dns`、`ipv6_connectivity`、`ipv6_oci`、`ipv6_tcp_bandwidth`、`ipv6_rdma_perf`、`ipv6_nccl_multi_allreduce` 和 `ipv6_nccl_multi_alltoall`。
+- `ubuntu_extended` / `extended`（45 项）：包含全部 basic 测试，并增加 `cpu_inventory`、`memory_inventory`、`bom_nic_inventory`、`rack_capacity`、`oca_version`、`fabricmanager`、`ssh_connectivity`、`kernel_xid`、`ecc_remap`、`pcie_link`、`nvlink`、`clocks_throttle`、`rdma_read`、`rdma_send`、`gpu_burn`、`network_ping`、`tcp_bandwidth`、`nic_inventory`、`mis_cabling`、`link_flapping`、`network_config`、`network_dns` 和 `network_oci`。
 - `custom_image_basic`（24 项）：`image_inventory`、`tool_inventory` 加全部 basic 测试。
-- `custom_image_extended`（52 项）：`image_inventory`、`tool_inventory` 加全部 extended 测试。
+- `custom_image_extended`（47 项）：`image_inventory`、`tool_inventory` 加全部 extended 测试。
 
 A10 使用 `a10_basic`、`a10_extended`、`a10_custom_image_basic` 和 `a10_custom_image_extended`。支持的 A10 部署没有 RDMA fabric，因此这些级别省略 RDMA 和多机检查。存储、Lustre、对象存储和站点网络检查仍需按需启用。
 

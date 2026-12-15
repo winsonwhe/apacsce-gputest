@@ -48,19 +48,14 @@ def annotate(result, ctx):
     elif name == 'babelstream':
         for metric, value in cfg[name]['thresholds'][ctx.sku].items():
             add(metric, value, '>=', f'babelstream.thresholds.{ctx.sku}.{metric}')
-    elif name.startswith('rdma_') and name in ('rdma_perf', 'rdma_bw', 'rdma_lat', 'rdma_read', 'rdma_send', 'gdr_perf'):
-        mode = cfg['rdma_perf'][ctx.network_mode]
+    elif name in ('rdma_perf', 'rdma_bw', 'rdma_lat', 'rdma_read', 'rdma_send', 'gdr_perf'):
+        section = 'ipv6' if cfg.get('_ip_family') == 'ipv6' else ctx.network_mode
+        mode = cfg['rdma_perf'][section]
         for metric, rule in [('bw_min_gbps', '>='), ('lat_max_us', '<=')]:
             if (name == 'rdma_bw' and metric.startswith('lat')) or (name == 'rdma_lat' and metric.startswith('bw')):
                 continue
-            add(metric, mode[metric], rule, f'rdma_perf.{ctx.network_mode}.{metric}',
+            add(metric, mode[metric], rule, f'rdma_perf.{section}.{metric}',
                 mode.get('threshold_source', 'config default'))
-    elif name == 'ipv6_rdma_perf':
-        ipv6 = cfg['rdma_perf'].get('ipv6', {})
-        add('bw_min_gbps', ipv6.get('bw_min_gbps'), '>=',
-            'rdma_perf.ipv6.bw_min_gbps')
-        add('lat_max_us', ipv6.get('lat_max_us'), '<=',
-            'rdma_perf.ipv6.lat_max_us')
     elif name.startswith('nccl_single_'):
         key = 'local_threshold_gbs' if name == 'nccl_single_allreduce' else 'local_alltoall_threshold_gbs'
         path = f'nccl.{key}'
@@ -76,7 +71,7 @@ def annotate(result, ctx):
         value = result.metrics.get('busbw_min_gbs')
         source = 'PDF example' if 'example reference' in result.metrics.get('threshold_source', '') else 'config default'
         add('largest-size busbw (GB/s), both placements', value, '>=',
-            f'nccl.{ctx.network_mode}', source)
+            f'nccl.{"ipv6" if cfg.get("_ip_family") == "ipv6" else ctx.network_mode}', source)
     if result.status in ('FAIL', 'WARN'):
         hints = cfg['troubleshooting']
         result.hints = list(dict.fromkeys(result.hints + hints.get(name, hints['default'])))

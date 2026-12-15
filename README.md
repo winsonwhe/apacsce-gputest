@@ -35,32 +35,16 @@ python3 -m gputest.cli run --sku gb300 --level custom_image_extended --nodes hos
 
 Use `--tests check1,check2` to select checks explicitly. Use `--network-mode single_plane|multiplanar` when automatic IMDS detection is unavailable. Reports and raw command output are written under `results/`. See [running tests](docs/running-tests.md).
 
-## IPv6 testing
+## IP address family
 
-IPv6 checks are assigned to the extended levels. To run the dedicated IPv6
-profile, pass `--ip-family ipv6`; this selects the IPv6 checks from
-`config/base.yaml` instead of the default IPv4 profile:
+IPv4 is the default; pass `--ip-family ipv6` for IPv6. For example:
 
 ```bash
-# Single-host IPv6 configuration and connectivity checks
-python3 -m gputest.cli run --sku gb300 --level extended --ip-family ipv6
-
-# Multi-host IPv6 RDMA and NCCL checks
-python3 -m gputest.cli run --sku gb300 --level extended --ip-family ipv6 \
-  --nodes host1,host2
-
-# Preview the IPv6 commands without executing them
-python3 -m gputest.cli run --sku gb300 --level extended --ip-family ipv6 \
-  --nodes host1,host2 --dry-run
+python3 -m gputest.cli run --sku gb300 --level extended --ip-family ipv6 --nodes host1,host2
+python3 -m gputest.cli run --sku gb300 --tests network_ping,tcp_bandwidth --ip-family ipv4 --dry-run
 ```
 
-Configure IPv6 inputs in `config/base.yaml` before running against hardware:
-`ipv6.dns_names` for AAAA checks, `ipv6.connectivity_paths` for ping paths,
-`ipv6.tcp_paths` for IPv6 iperf3, and `ipv6.oci_endpoints` for OCI HTTPS
-probes. IPv6 RDMA and NCCL use the configured `rdma_perf.ipv6` and
-`nccl.ipv6` options. RDMA and NCCL IPv6 checks require at least two hosts;
-unset endpoints or thresholds are reported as SKIP or WARN according to the
-individual check.
+Configure `ipv4` or `ipv6` DNS names and OCI endpoints, and enable and configure `network_ping.paths` and `tcp_bandwidth.paths` with their `family` (`ipv4` or `ipv6`). TCP targets need a running iperf3 server. RDMA and NCCL require multiple hosts and family-appropriate network settings; IPv6 uses `rdma_perf.ipv6` and `nccl.ipv6`. Unconfigured optional checks SKIP and unset performance thresholds may WARN. IPv4 is not necessarily supported by an OCI multiplanar fabric; confirm the deployed fabric before selecting it.
 
 ## Levels
 
@@ -81,13 +65,13 @@ The controller and UI expose the same registry. The UI **Test catalog** groups c
 |---|---|
 | Environment and topology | `network_mode` |
 | Board checks | `nvidia_smi`, `software_versions`, `oca_version`, `numa_topology`, `numa_affinity`, `rdma_iface`, `rdma_link`, `gpu_topology`, `fabricmanager`, `imex`, `ssh_connectivity` |
-| RDMA performance | `rdma_bw`, `gpudirect_rdma`, `gdr_perf`, `rdma_lat`, `rdma_read`, `rdma_send` |
-| NCCL | `nccl_single_allreduce`, `nccl_single_alltoall`, `nccl_multi_allreduce`, `nccl_multi_alltoall` |
-| IPv6 | `ipv6_config`, `ipv6_dns`, `ipv6_connectivity`, `ipv6_oci`, `ipv6_tcp_bandwidth`, `ipv6_rdma_perf`, `ipv6_nccl_multi_allreduce`, `ipv6_nccl_multi_alltoall` |
+| RDMA performance | `rdma_bw(v4 or v6)`, `gpudirect_rdma`, `gdr_perf(v4 or v6)`, `rdma_lat(v4 or v6)`, `rdma_read(v4 or v6)`, `rdma_send(v4 or v6)` |
+| NCCL | `nccl_single_allreduce`, `nccl_single_alltoall`, `nccl_multi_allreduce(v4 or v6)`, `nccl_multi_alltoall(v4 or v6)` |
+| Network | `network_config(v4 or v6)`, `network_dns(v4 or v6)`, `network_oci(v4 or v6)`, `network_ping(v4 or v6)`, `tcp_bandwidth(v4 or v6)` |
 | GPU and memory | `gpu_fryer`, `nvbandwidth`, `babelstream`, `dcgmi`, `gpu_burn` |
 | Hardware inventory | `cpu_inventory`, `memory_inventory`, `bom_nic_inventory`, `local_nvme`, `rack_capacity` |
 | Additional health | `kernel_xid`, `ecc_remap`, `pcie_link`, `nvlink`, `clocks_throttle` |
-| Network | `network_ping`, `tcp_bandwidth`, `nic_inventory`, `mis_cabling`, `link_flapping` |
+| Network health | `nic_inventory`, `mis_cabling`, `link_flapping` |
 | Image gate | `image_inventory`, `tool_inventory` |
 | Optional diagnostics | `storage`, `lustre_client`, `filesystem_perf`, `object_storage`, `object_upload` |
 

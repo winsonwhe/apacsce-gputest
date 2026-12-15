@@ -136,7 +136,8 @@ def nic_inventory(ctx):
 def network_ping(ctx):
     """Probe explicitly configured source/target paths from each selected host."""
     cfg = ctx.config.get('network_ping', {})
-    paths = cfg.get('paths', [])
+    family = ctx.config.get('_ip_family')
+    paths = [p for p in cfg.get('paths', []) if family is None or p.get('family') == family]
     if not cfg.get('enabled') or not paths:
         return Result('network_ping', 'SKIP', 'configure network_ping paths')
     paths = [p for p in paths if p.get('node') == ctx.target_node or
@@ -172,14 +173,15 @@ def network_ping(ctx):
 def tcp_bandwidth(ctx):
     """Connect to pre-existing iperf3 servers using configured source paths."""
     cfg = ctx.config.get('tcp_bandwidth', {})
-    paths = [p for p in cfg.get('paths', []) if p.get('node') == ctx.target_node or
-             (not ctx.target_node and not p.get('node'))]
+    family = ctx.config.get('_ip_family', 'ipv4')
+    paths = [p for p in cfg.get('paths', []) if p.get('family', 'ipv4') == family and
+             (p.get('node') == ctx.target_node or (not ctx.target_node and not p.get('node')))]
     if not cfg.get('enabled') or not paths:
         return Result('tcp_bandwidth', 'SKIP', 'no TCP bandwidth paths configured for this host')
     records, raw, issues, warnings = [], [], [], []
     for path in paths:
         cmd = [ctx.config['tools']['ip'], 'vrf', 'exec', path['vrf']] if path.get('vrf') else []
-        cmd += [ctx.config['tools']['iperf3'], '-c', path['target'], '-B', path['source'],
+        cmd += [ctx.config['tools']['iperf3'], '-6' if family == 'ipv6' else '-4', '-c', path['target'], '-B', path['source'],
                 '-p', str(path['port']), '-t', str(cfg['duration_s']), '-P', str(cfg['parallel_streams']), '-J']
         if path.get('reverse'):
             cmd.append('-R')

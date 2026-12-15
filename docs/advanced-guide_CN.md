@@ -195,12 +195,12 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 | onboarding | `network_mode` | 通过 IMDS 检测或确认 OCI RDMA 网络模式 | 全部 |
 | diagnostics | `nic_inventory` | 网卡载波、协商速率及可选 LLDP 对端；`ethtool`、`lldpcli` | 需启用并配置接口；LLDP 需要主机代理和交换机通告 |
 | onboarding | `rdma_iface`、`rdma_link` | 活动 RDMA 设备、网络接口和多平面 VRF 绑定；`rdma link`、`ip -j -d link show`；后者为兼容别名 | 需合适的 RDMA 设备 |
-| diagnostics | `network_ping` | 配置的本地或跨主机 IP 路径和丢包，可选采样；`ping` | 需配置路径并允许 ICMP 和路由 |
+| diagnostics | `network_ping(v4 or v6)` | 配置的本地或跨主机 IP 路径和丢包，可选采样；`ping` | 需配置路径并允许 ICMP 和路由 |
 | rdma | `gpudirect_rdma` | GPUDirect RDMA 前提条件；`lsmod`、`ib_write_bw --help` | 需满足 GPUDirect RDMA 前提条件 |
-| diagnostics | `tcp_bandwidth` | 前端或后端 TCP 吞吐；`iperf3` | 需配置路径并启动目标服务器 |
-| rdma | `rdma_bw`、`rdma_lat`、`rdma_perf` | 各 rail 的写入带宽、延迟或两者；`ib_write_bw`、`ib_write_lat` | 多主机，需合适的 RDMA 设备 |
-| rdma | `rdma_read`、`rdma_send` | 各 rail 的读取或发送带宽；`ib_read_bw`、`ib_send_bw` | 多主机，需合适的 RDMA 设备 |
-| rdma | `gdr_perf` | 使用 GPU 内存的各 rail RDMA 写入带宽；`ib_write_bw --use_cuda` | 多主机，需支持 CUDA 的 perftest 和 GPUDirect RDMA |
+| diagnostics | `tcp_bandwidth(v4 or v6)` | 前端或后端 TCP 吞吐；`iperf3` | 需配置路径并启动目标服务器 |
+| rdma | `rdma_bw(v4 or v6)`、`rdma_lat(v4 or v6)`、`rdma_perf(v4 or v6)` | 各 rail 的写入带宽、延迟或两者；`ib_write_bw`、`ib_write_lat` | 多主机，需合适的 RDMA 设备 |
+| rdma | `rdma_read(v4 or v6)`、`rdma_send(v4 or v6)` | 各 rail 的读取或发送带宽；`ib_read_bw`、`ib_send_bw` | 多主机，需合适的 RDMA 设备 |
+| rdma | `gdr_perf(v4 or v6)` | 使用 GPU 内存的各 rail RDMA 写入带宽；`ib_write_bw --use_cuda` | 多主机，需支持 CUDA 的 perftest 和 GPUDirect RDMA |
 
 ### 存储验证
 
@@ -218,10 +218,9 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 |---|---|---|---|
 | nccl | `nccl_single_alltoall`、`nccl_single_allreduce` | 单机 NCCL 集合通信带宽；`alltoall_perf`、`all_reduce_perf` | 本地主机 |
 | onboarding | `imex` | IMEX 服务和多主机成员；节点配置文件、`systemctl`、IMDS | GB200、GB300；多主机 |
-| nccl | `nccl_multi_allreduce`、`nccl_multi_alltoall` | 多主机 NCCL 集合通信带宽；通过 `mpirun` 运行 nccl-tests | 多主机 |
-| ipv6 | `ipv6_nccl_multi_allreduce`、`ipv6_nccl_multi_alltoall` | 使用 IPv6 bootstrap 和 socket 配置的多主机 NCCL 集合通信 | extended；多主机 |
+| nccl | `nccl_multi_allreduce(v4 or v6)`、`nccl_multi_alltoall(v4 or v6)` | 多主机 NCCL 集合通信带宽；通过 `mpirun` 运行 nccl-tests | 多主机 |
 
-`nvbandwidth.cuda_arch` 目前只列出 A10、B300 和 GB300；其他 SKU 即使已安装二进制文件，也需先在 `config/ 中添加架构。GB300 配置了 `nvlink: true`；B300 的部署相关 NVLink 行为尚待验证，因此跳过。多平面 RDMA 的 perftest 命令加上配置的 `ip vrf exec <vrf> numactl -N <node>` 前缀，并使用配置的 IPv6/GID 选项。
+`nvbandwidth.cuda_arch` 目前只列出 A10、B300 和 GB300；其他 SKU 即使已安装二进制文件，也需先在 `config/ 中添加架构。GB300 配置了 `nvlink: true`；B300 的部署相关 NVLink 行为尚待验证，因此跳过。多平面 RDMA 的 perftest 命令加上配置的 `ip vrf exec <vrf> numactl -N <node>` 前缀，并使用配置的 GID 选项和所选地址族。
 
 `oca_version` 检查每台选定主机的 Oracle Cloud Agent 包版本：读取 `/etc/os-release`，在 Debian/Ubuntu 优先使用 `dpkg-query` 和 snap，在 Oracle Linux/RHEL 系列优先使用 `rpm`，也会探测其他包管理器。检查记录所有检测到的版本和原始输出，默认在所有配置组合中启用；设置 `oca_version.enabled: false` 可关闭。最低版本配置为 `1.64.0`，可通过带引号的数字 `oca_version.min_version` 调整。未配置最低版本或未检测到包时报告 WARN。比较只接受数字版本核心及可选的数字软件包发行号；epoch、预发布和其他后缀无法比较，报告 WARN。该检查不验证服务或插件健康状态。TODO(verify)：在实际 OCI 镜像上确认包名和查询输出；自定义或非软件包安装可能需要额外检测。
 
@@ -245,7 +244,7 @@ OCI shape 名称不会决定网络模式。自动模式根据目标主机 IMDS �
 - `gpu_fryer` 使用 Hugging Face 后端执行相同的健康和吞吐检查，但**不检查数值正确性**。
 - `nvbandwidth` 将各配置的聚合 SUM（GB/s）与下限比较。可选的 GB300 多节点模式需要 MULTINODE 构建、同一 GMF 和 IMEX；参见 [NVIDIA 指南](https://github.com/NVIDIA/nvbandwidth#multi-node-support)。
 - `babelstream` 在每个 GPU 上运行，将 MB/s 换算成 GB/s，比较每项 Copy/Mul/Add/Triad/Dot 测量并报告均值和离散程度。`dcgmi` 请求对应诊断级别的 JSON，即使命令失败也保留各测试和实体的结果及警告。
-- `rdma_perf` 对每个 rail/设备执行 `ib_write_bw` 和 `ib_write_lat`；`rdma_bw` 和 `rdma_lat` 各选一项，`rdma_read` 和 `rdma_send` 执行对应带宽测试，`gdr_perf` 使用 `--use_cuda` 测试 GPU 内存。程序自动读取服务端/客户端地址，并在启动客户端前探测服务端就绪状态。多平面使用配置的 VRF、NUMA、IPv6 和 GID；单平面优先 IPv4，仅在发现或通过 `rdma_perf.single_plane.ip_family` 固定时启用 IPv6。报告各 rail 和 `(max - min) / mean` 差异。
+- `rdma_perf` 对每个 rail/设备执行 `ib_write_bw` 和 `ib_write_lat`；`rdma_bw` 和 `rdma_lat` 各选一项，`rdma_read` 和 `rdma_send` 执行对应带宽测试，`gdr_perf` 使用 `--use_cuda` 测试 GPU 内存。程序自动读取服务端/客户端地址，并在启动客户端前探测服务端就绪状态。使用 `--ip-family` 选择地址族；多平面使用配置的 VRF、NUMA 和 GID。报告各 rail 和 `(max - min) / mean` 差异。
 - `numa_affinity` 验证驱动是否报告每个 GPU 的 CPU 和 NUMA 亲和性；多平面 RDMA 命令还会应用配置的各 rail NUMA 绑定。
 - `nccl_multi_allreduce` / `nccl_multi_alltoall` 每个 GPU 使用一个 rank 和 `-b 1G -e 16G -f 2 -g 1 -n 50`。环境和启动参数位于模式专用配置块；多平面在超过 32 台主机时切换调优，单平面 HCA 名称通过发现获得且所选主机必须一致。请求的最大消息尺寸下，in-place 和 out-of-place 的 busbw 均须达到下限；命令错误、缺失输出和验证错误均导致失败。
 - `nccl_single_allreduce` / `nccl_single_alltoall` 单独执行单机集合通信；独立阈值暂未设置，等待按 SKU 和 GPU 数量采集基线。

@@ -141,6 +141,8 @@ def _address(ctx, node, device, family):
 
 def _rdma(ctx, name, kinds, *, tool_prefix='ib_write', args_key=None, tool_key=None,
           ip_family=None, result_name=None):
+    if ip_family is None and '_ip_family' in ctx.config:
+        ip_family = 'inet6' if ctx.config['_ip_family'] == 'ipv6' else 'inet'
     nodes = ctx.nodes[:2]
     iface = rdma_iface(replace(ctx, nodes=nodes))
     devices = {n: iface.metrics['devices'][n] for n in nodes}
@@ -165,6 +167,8 @@ def _rdma(ctx, name, kinds, *, tool_prefix='ib_write', args_key=None, tool_key=N
         for kind in kinds:
             port = cfg['port'] + index
             extra = list(mode['extra_args'])
+            if actual_family == 'inet':
+                extra = [arg for arg in extra if arg not in ('--ipv6', '--ipv6-addr')]
             if actual_family == 'inet6' and '--ipv6' not in extra:
                 extra += ['--ipv6', '--ipv6-addr']
             if ip_family == 'inet6':
@@ -257,22 +261,17 @@ def gdr_perf(ctx: RunContext) -> Result:
     return _rdma(ctx, 'gdr_perf', ['bw'], args_key='gdr', tool_key='bw')
 
 
-@check('ipv6_rdma_perf', category='ipv6', requires_multi_host=True)
-def ipv6_rdma_perf(ctx: RunContext) -> Result:
-    """Run the existing per-rail RDMA workload with IPv6 addresses/GIDs."""
-    return _rdma(ctx, 'rdma_perf', ['bw', 'lat'], ip_family='inet6', result_name='ipv6_rdma_perf')
-
-
 def _nccl(ctx, collective, *, ip_family=None, result_name=None):
     cfg = ctx.config['nccl']
+    ip_family = ip_family or ctx.config.get('_ip_family')
     mode = cfg[ctx.network_mode]
     count = ctx.node_count if ctx.node_count is not None else len(ctx.nodes)
     inventory = _inventory(ctx)
     nodes = select_nodes(inventory, count, ctx.config['placement']['rack_max_nodes'])
     devices = rdma_iface(replace(ctx, nodes=nodes)).metrics['devices']
     env = {k: str(v) for k, v in mode['env'].items()}
-    if ip_family == 'ipv6':
-        env.update({k: str(v) for k, v in cfg.get('ipv6', {}).get('env', {}).items()})
+    if ip_family in ('ipv4', 'ipv6'):
+        env.update({k: str(v) for k, v in cfg.get(ip_family, {}).get('env', {}).items()})
     if ctx.network_mode == 'multiplanar':
         group = 'small_cluster' if count <= mode['small_max_nodes'] else 'large_cluster'
         env.update({k: str(v) for k, v in mode[group].items()})
@@ -284,14 +283,14 @@ def _nccl(ctx, collective, *, ip_family=None, result_name=None):
     if env.get('NCCL_MNNVL_ENABLE') == '1' and ctx.sku_config().get('imex_capable'):
         imex_result = imex(ctx, nodes, inventory)
         if imex_result.status == 'FAIL':
-            return Result(result_name or f'nccl_{collective}', 'FAIL', imex_result.message,
+            return Result(result_name or f'nccl_multi_{collective}', 'FAIL', imex_result.message,
                           _raw=imex_result._raw)
     ranks = ctx.sku_config()['gpu_count']
     command = [ctx.config['tools']['mpirun'], '-np', str(count * ranks), '--host',
                ','.join(f'{n}:{ranks}' for n in nodes), '--map-by', f'ppr:{ranks}:node']
     command += mode['mpi_args']
-    if ip_family == 'ipv6':
-        command += [str(arg) for arg in cfg.get('ipv6', {}).get('mpi_args', [])]
+    if ip_family in ('ipv4', 'ipv6'):
+        command += [str(arg) for arg in cfg.get(ip_family, {}).get('mpi_args', [])]
     for key, value in env.items():
         command += ['-x', f'{key}={value}']
     command += [ctx.config['tools'][f'{collective}_perf']] + cfg['args']
@@ -334,7 +333,7 @@ def _nccl(ctx, collective, *, ip_family=None, result_name=None):
                'command': shlex.join(command), 'uncalibrated': limit is None and not issues and not placement_warning,
                'placement_warning': placement_warning}
     status = 'SKIP' if ctx.dry_run else ('FAIL' if issues else ('WARN' if limit is None or placement_warning else 'PASS'))
-    result = Result(result_name or f'nccl_{collective}', status,
+    result = Result(result_name or f'nccl_multi_{collective}', status,
                     'dry-run: placement/device placeholders' if ctx.dry_run else
                     ('; '.join(issues) or ('threshold unset; calibrate baseline' if limit is None else source)),
                     metrics, _raw=rr.stdout + rr.stderr)
@@ -411,16 +410,6 @@ def nccl_single_alltoall(ctx: RunContext) -> Result:
 @check('nccl_multi_alltoall', category='nccl', requires_multi_host=True)
 def nccl_multi_alltoall(ctx: RunContext) -> Result:
     return _nccl(ctx, 'alltoall')
-
-
-@check('ipv6_nccl_multi_allreduce', category='ipv6', requires_multi_host=True)
-def ipv6_nccl_multi_allreduce(ctx: RunContext) -> Result:
-    return _nccl(ctx, 'allreduce', ip_family='ipv6', result_name='ipv6_nccl_multi_allreduce')
-
-
-@check('ipv6_nccl_multi_alltoall', category='ipv6', requires_multi_host=True)
-def ipv6_nccl_multi_alltoall(ctx: RunContext) -> Result:
-    return _nccl(ctx, 'alltoall', ip_family='ipv6', result_name='ipv6_nccl_multi_alltoall')
 
 
 @check('imex', category='onboarding', skus=['gb200', 'gb300'], requires_multi_host=True)

@@ -111,12 +111,6 @@ def _resolve_checks(level: str, tests_override: str | None, config: dict,
     """Return the ordered list of check names to run."""
     if tests_override:
         return list(dict.fromkeys(t.strip() for t in tests_override.split(",") if t.strip()))
-    if ip_family == "ipv6":
-        checks = config.get("ipv6_levels", {}).get(level)
-        if not checks and "_" in level:
-            checks = config.get("ipv6_levels", {}).get(level.rsplit("_", 1)[-1])
-        if checks:
-            return list(checks)
     levels = config.get("levels", {})
     if level not in levels:
         print(f"Unknown level {level!r}. Available: {', '.join(levels)}", file=sys.stderr)
@@ -403,8 +397,8 @@ def build_parser() -> argparse.ArgumentParser:
                        help="Override config: auto detects via IMDS and uses fallback_mode on failure; "
                             "single_plane or multiplanar selects that mode explicitly.")
     run_p.add_argument("--ip-family", choices=["ipv4", "ipv6"], default="ipv4",
-                       help="Address family for the selected test profile (default: ipv4). "
-                            "IPv6 runs use the independent IPv6 check set.")
+                       help="Address family for network checks (default: ipv4). "
+                            "The selected level uses the same check names for both families.")
     run_p.add_argument("--environment",
                        help="Configuration environment overlay (default: manifest setting).")
     run_p.add_argument("--config", default="config",

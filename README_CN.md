@@ -35,31 +35,16 @@ python3 -m gputest.cli run --sku gb300 --level custom_image_extended --nodes hos
 
 详见[运行说明](docs/running-tests_CN.md)。
 
-## IPv6 测试
+## IP 地址族
 
-IPv6 检查归入 extended 等级。使用 `--ip-family ipv6` 可以选择专用的
-IPv6 测试配置；该模式会读取 `config/base.yaml` 中的 IPv6 检查组合，而
-不是默认的 IPv4 测试组合：
+默认 IPv4，使用 `--ip-family ipv6` 选择 IPv6。例如：
 
 ```bash
-# 单机 IPv6 地址和连通性检查
-python3 -m gputest.cli run --sku gb300 --level extended --ip-family ipv6
-
-# 多机 IPv6 RDMA 和 NCCL 检查
-python3 -m gputest.cli run --sku gb300 --level extended --ip-family ipv6 \
-  --nodes host1,host2
-
-# 只预览 IPv6 命令
-python3 -m gputest.cli run --sku gb300 --level extended --ip-family ipv6 \
-  --nodes host1,host2 --dry-run
+python3 -m gputest.cli run --sku gb300 --level extended --ip-family ipv6 --nodes host1,host2
+python3 -m gputest.cli run --sku gb300 --tests network_ping,tcp_bandwidth --ip-family ipv4 --dry-run
 ```
 
-运行真实硬件测试前，请在 `config/base.yaml` 中配置 IPv6 输入：
-`ipv6.dns_names` 用于 AAAA 解析，`ipv6.connectivity_paths` 用于 ping 路径，
-`ipv6.tcp_paths` 用于 IPv6 iperf3，`ipv6.oci_endpoints` 用于 OCI HTTPS
-探测。IPv6 RDMA 和 NCCL 分别使用 `rdma_perf.ipv6` 与 `nccl.ipv6` 配置。
-IPv6 RDMA 和 NCCL 检查至少需要两台主机；未配置的端点或阈值会根据具体
-检查报告 SKIP 或 WARN。
+在 `ipv4` 或 `ipv6` 中配置 DNS 名称和 OCI 端点；启用 `network_ping.paths` 和 `tcp_bandwidth.paths`，并为每条路径指定 `family: ipv4` 或 `ipv6`。TCP 目标需要运行 iperf3 服务。RDMA 和 NCCL 需要多台主机及对应地址族的网络配置；IPv6 使用 `rdma_perf.ipv6` 和 `nccl.ipv6`。可选项未配置时为 SKIP，性能阈值未设置时可能为 WARN。OCI 多平面网络不一定支持 IPv4，选择前需确认实际网络。
 
 ## 级别
 
@@ -80,12 +65,12 @@ IPv6 RDMA 和 NCCL 检查至少需要两台主机；未配置的端点或阈值�
 |---|---|
 | 环境与拓扑 | `network_mode` |
 | 板载检查 | `nvidia_smi`、`software_versions`、`oca_version`、`numa_topology`、`numa_affinity`、`rdma_iface`、`rdma_link`、`gpu_topology`、`fabricmanager`、`imex`、`ssh_connectivity` |
-| RDMA 性能 | `rdma_bw`、`gpudirect_rdma`、`gdr_perf`、`rdma_lat`、`rdma_read`、`rdma_send` |
-| NCCL | `nccl_single_allreduce`、`nccl_single_alltoall`、`nccl_multi_allreduce`、`nccl_multi_alltoall` |
-| IPv6 | `ipv6_config`、`ipv6_dns`、`ipv6_connectivity`、`ipv6_oci`、`ipv6_tcp_bandwidth`、`ipv6_rdma_perf`、`ipv6_nccl_multi_allreduce`、`ipv6_nccl_multi_alltoall` |
+| RDMA 性能 | `rdma_bw(v4 or v6)`、`gpudirect_rdma`、`gdr_perf(v4 or v6)`、`rdma_lat(v4 or v6)`、`rdma_read(v4 or v6)`、`rdma_send(v4 or v6)` |
+| NCCL | `nccl_single_allreduce`、`nccl_single_alltoall`、`nccl_multi_allreduce(v4 or v6)`、`nccl_multi_alltoall(v4 or v6)` |
+| 网络 | `network_config(v4 or v6)`、`network_dns(v4 or v6)`、`network_oci(v4 or v6)`、`network_ping(v4 or v6)`、`tcp_bandwidth(v4 or v6)` |
 | GPU 与内存 | `gpu_fryer`、`nvbandwidth`、`babelstream`、`dcgmi`、`gpu_burn` |
 | 附加健康检查 | `kernel_xid`、`ecc_remap`、`pcie_link`、`nvlink`、`clocks_throttle` |
-| 网络 | `network_ping`、`tcp_bandwidth`、`nic_inventory`、`mis_cabling`、`link_flapping` |
+| 网络健康 | `nic_inventory`、`mis_cabling`、`link_flapping` |
 | 镜像门禁 | `image_inventory`、`tool_inventory` |
 | 可选诊断 | `storage`、`lustre_client`、`filesystem_perf`、`object_storage`、`object_upload` |
 

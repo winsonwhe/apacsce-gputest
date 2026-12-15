@@ -79,15 +79,16 @@ network:
       '1': 0
       '2': 1
       '3': 1
+ipv4:
+  timeout_s: 15
+  min_global_addresses: 1
+  dns_names: []
+  oci_endpoints: []
 ipv6:
   timeout_s: 15
   min_global_addresses: 1
-  ping_count: 3
-  ping_wait_s: 2
   dns_names: []
-  connectivity_paths: []
   # Optional per-profile checks; endpoints and thresholds are deployment-specific.
-  tcp_paths: []
   oci_endpoints: []
 rdma_perf:
   timeout_s: 90
@@ -240,6 +241,10 @@ nccl:
     example_reference_gbs:
       allreduce: {}
       alltoall: {}
+  ipv4:
+    env:
+      NCCL_SOCKET_FAMILY: AF_INET
+    mpi_args: []
   ipv6:
     env:
       NCCL_SOCKET_FAMILY: AF_INET6
@@ -530,22 +535,6 @@ troubleshooting:
   baseline:
   - Use the same SKU, network mode, scale, level and workload options; inspect regressions
     before recalibrating on known-good hardware.
-ipv6_levels:
-  basic:
-  - ipv6_config
-  - ipv6_dns
-  - ipv6_connectivity
-  - ipv6_oci
-  - ipv6_rdma_perf
-  extended:
-  - ipv6_config
-  - ipv6_dns
-  - ipv6_connectivity
-  - ipv6_oci
-  - ipv6_tcp_bandwidth
-  - ipv6_rdma_perf
-  - ipv6_nccl_multi_allreduce
-  - ipv6_nccl_multi_alltoall
 levels:
   ubuntu_basic: &id004
   - network_mode
@@ -613,14 +602,9 @@ levels:
   - nic_inventory
   - mis_cabling
   - link_flapping
-  - ipv6_config
-  - ipv6_dns
-  - ipv6_connectivity
-  - ipv6_oci
-  - ipv6_tcp_bandwidth
-  - ipv6_rdma_perf
-  - ipv6_nccl_multi_allreduce
-  - ipv6_nccl_multi_alltoall
+  - network_config
+  - network_dns
+  - network_oci
   custom_image_basic: &id007
   - image_inventory
   - tool_inventory
@@ -691,14 +675,9 @@ levels:
   - nic_inventory
   - mis_cabling
   - link_flapping
-  - ipv6_config
-  - ipv6_dns
-  - ipv6_connectivity
-  - ipv6_oci
-  - ipv6_tcp_bandwidth
-  - ipv6_rdma_perf
-  - ipv6_nccl_multi_allreduce
-  - ipv6_nccl_multi_alltoall
+  - network_config
+  - network_dns
+  - network_oci
   basic: *id004
   extended: *id005
   standard: *id005

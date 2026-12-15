@@ -284,15 +284,15 @@ The Category column retains the CLI registry category.
 | diagnostics | `nic_inventory` | NIC carrier, negotiated speed and optional expected LLDP peer | `ethtool <interface>`; optional `lldpcli` | All; enable and configure interfaces; LLDP requires a host agent and switch advertisements |
 | onboarding | `rdma_iface` | Active RDMA devices, netdevs and multiplanar VRF bindings | `rdma link`; `ip -j -d link show` in multiplanar mode | All; requires suitable RDMA devices |
 | onboarding | `rdma_link` | Active RDMA devices and VRF bindings | Same as `rdma_iface` (compatibility alias) | All; requires suitable RDMA devices |
-| diagnostics | `network_ping` | Configured local or cross-host IP paths and packet loss, optionally sampled | `ping` with configured source, family and optional VRF | All; enable and configure paths; ICMP and routing must be allowed |
+| diagnostics | `network_ping(v4 or v6)` | Configured local or cross-host IP paths and packet loss, optionally sampled | `ping` with configured source, family and optional VRF | All; enable and configure paths; ICMP and routing must be allowed |
 | rdma | `gpudirect_rdma` | GPUDirect RDMA prerequisites | `lsmod`; `ib_write_bw --help` | All; requires GPUDirect RDMA prerequisites |
-| diagnostics | `tcp_bandwidth` | Frontend or backend TCP throughput | `iperf3` client with source binding and optional VRF | All; enable and configure paths and running target servers |
-| rdma | `rdma_bw` | Per-rail RDMA write bandwidth | `ib_write_bw [options] -d <device> [server-address]` | All; multi-host, suitable RDMA devices required |
-| rdma | `rdma_lat` | Per-rail RDMA write latency | `ib_write_lat [options] -d <device> [server-address]` | All; multi-host, suitable RDMA devices required |
-| rdma | `rdma_perf` | Per-rail RDMA write bandwidth and latency | `ib_write_bw [options] -d <device> [server-address]`; `ib_write_lat [options] -d <device> [server-address]` | All; multi-host, suitable RDMA devices required |
-| rdma | `rdma_read` | Per-rail RDMA read bandwidth | `ib_read_bw [options] -d <device> [server-address]` | All; multi-host, suitable RDMA devices required |
-| rdma | `rdma_send` | Per-rail RDMA send bandwidth | `ib_send_bw [options] -d <device> [server-address]` | All; multi-host, suitable RDMA devices required |
-| rdma | `gdr_perf` | Per-rail RDMA write bandwidth using GPU memory | `ib_write_bw [options] --use_cuda -d <device> [server-address]` | All; multi-host, CUDA-enabled perftest and GPUDirect RDMA required |
+| diagnostics | `tcp_bandwidth(v4 or v6)` | Frontend or backend TCP throughput | `iperf3` client with source binding and optional VRF | All; enable and configure paths and running target servers |
+| rdma | `rdma_bw(v4 or v6)` | Per-rail RDMA write bandwidth | `ib_write_bw [options] -d <device> [server-address]` | All; multi-host, suitable RDMA devices required |
+| rdma | `rdma_lat(v4 or v6)` | Per-rail RDMA write latency | `ib_write_lat [options] -d <device> [server-address]` | All; multi-host, suitable RDMA devices required |
+| rdma | `rdma_perf(v4 or v6)` | Per-rail RDMA write bandwidth and latency | `ib_write_bw [options] -d <device> [server-address]`; `ib_write_lat [options] -d <device> [server-address]` | All; multi-host, suitable RDMA devices required |
+| rdma | `rdma_read(v4 or v6)` | Per-rail RDMA read bandwidth | `ib_read_bw [options] -d <device> [server-address]` | All; multi-host, suitable RDMA devices required |
+| rdma | `rdma_send(v4 or v6)` | Per-rail RDMA send bandwidth | `ib_send_bw [options] -d <device> [server-address]` | All; multi-host, suitable RDMA devices required |
+| rdma | `gdr_perf(v4 or v6)` | Per-rail RDMA write bandwidth using GPU memory | `ib_write_bw [options] --use_cuda -d <device> [server-address]` | All; multi-host, CUDA-enabled perftest and GPUDirect RDMA required |
 
 ### Storage Validation
 
@@ -311,9 +311,8 @@ The Category column retains the CLI registry category.
 | nccl | `nccl_single_alltoall` | One-host GPU-to-GPU all-to-all: GPUs exchange data directly; no MPI | `alltoall_perf -b 8 -e 8G -f 2 -g <gpu-count>` | All GPUs on the local host |
 | nccl | `nccl_single_allreduce` | One-host GPU-to-GPU all-reduce: GPUs reduce values and share the result; no MPI | `all_reduce_perf -b 8 -e 8G -f 2 -g <gpu-count>` | All GPUs on the local host |
 | onboarding | `imex` | IMEX service and configured multi-host membership | `cat /etc/nvidia-imex/nodes_config.cfg`; `systemctl is-active nvidia-imex`; IMDS `curl` | GB200, GB300; multi-host |
-| nccl | `nccl_multi_allreduce` | Cross-host MPI all-reduce: one rank per GPU reduces values and shares the result | `mpirun [host, rank and environment options] all_reduce_perf -b 1G -e 16G -f 2 -g 1 -n 50` | Selected hosts; one MPI rank per GPU |
-| ipv6 | `ipv6_nccl_multi_allreduce`, `ipv6_nccl_multi_alltoall` | Cross-host NCCL collectives using IPv6 bootstrap and socket settings | Same nccl-tests commands with the IPv6 profile environment | Extended levels; multi-host |
-| nccl | `nccl_multi_alltoall` | Cross-host MPI all-to-all: one rank per GPU exchanges data with every other rank | `mpirun [host, rank and environment options] alltoall_perf -b 1G -e 16G -f 2 -g 1 -n 50` | Selected hosts; one MPI rank per GPU |
+| nccl | `nccl_multi_allreduce(v4 or v6)` | Cross-host MPI all-reduce: one rank per GPU reduces values and shares the result | `mpirun [host, rank and environment options] all_reduce_perf -b 1G -e 16G -f 2 -g 1 -n 50` | Selected hosts; one MPI rank per GPU |
+| nccl | `nccl_multi_alltoall(v4 or v6)` | Cross-host MPI all-to-all: one rank per GPU exchanges data with every other rank | `mpirun [host, rank and environment options] alltoall_perf -b 1G -e 16G -f 2 -g 1 -n 50` | Selected hosts; one MPI rank per GPU |
 
 `nvbandwidth.cuda_arch` currently lists only A10, B300 and GB300; the other
 SKUs need an architecture entry in `config/` before this check can run,
@@ -321,7 +320,7 @@ even with a preinstalled binary. GB300 has `nvlink: true` configured and is
 checked with `nvidia-smi nvlink -s`; B300 remains skipped until its deployment
 specific NVLink behavior is verified.
 For multiplanar RDMA, the perftest commands are prefixed with configured
-`ip vrf exec <vrf> numactl -N <node>` and use the configured IPv6/GID options.
+`ip vrf exec <vrf> numactl -N <node>` and use the configured GID options and selected address family.
 
 `oca_version` checks Oracle Cloud Agent on each selected host. It reads that
 host's `/etc/os-release`, prefers `dpkg-query` and snap on Debian/Ubuntu and
@@ -392,8 +391,8 @@ fallback; pass `--network-mode` to preview the desired commands.
   `--use_cuda`, so the transfer buffer is GPU memory. Read server/client netdev
   addresses automatically;
   probe server readiness before starting the client. Multiplanar uses configured
-  `ip vrf exec`, NUMA, IPv6 and GID flags. Single-plane prefers IPv4 and enables
-  IPv6 only when discovered/pinned with `rdma_perf.single_plane.ip_family`.
+  `ip vrf exec`, NUMA and configured GID flags. The address family is selected by
+  `--ip-family`; confirm that the selected family is available on the fabric.
   Report each rail and `(max - min) / mean` spread.
 - `numa_affinity`: validate that `nvidia-smi topo -m` reports CPU and NUMA affinity
   for every GPU. This checks driver topology reporting; RDMA commands additionally
