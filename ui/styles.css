@@ -324,3 +324,12 @@ td strong { color: var(--ink); }
 .compare-metric.threshold { color: var(--muted); }
 .muted { color: var(--muted); }
 .run-compare { accent-color: var(--blue); }
+
+.result-environment { padding: 12px 24px; }
+.result-environment h3 { margin: 0 0 6px; }
+.environment-node { margin: 12px 0; }
+.environment-node > summary { cursor: pointer; font-weight: 600; }
+.environment-table { overflow-x: auto; margin-top: 8px; }
+.environment-table table { width: 100%; min-width: 520px; border-collapse: collapse; }
+.environment-table th, .environment-table td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid #e2e9ed; }
+.environment-table pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

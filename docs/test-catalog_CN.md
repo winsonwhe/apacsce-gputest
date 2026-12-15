@@ -74,7 +74,6 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 | 类别 | 检查 | 内容与主要命令 | 条件 |
 |---|---|---|---|
 | nccl | `nccl_single_alltoall`、`nccl_single_allreduce` | 单机 NCCL 集合通信带宽；`alltoall_perf`、`all_reduce_perf` | 本地主机 |
-| onboarding | `placement` | GPU 内存 fabric 和部署组位置；IMDS 查询或配置的清单 | 多主机 |
 | onboarding | `imex` | IMEX 服务和多主机成员；节点配置文件、`systemctl`、IMDS | GB200、GB300；多主机 |
 | nccl | `nccl_multi_allreduce`、`nccl_multi_alltoall` | 多主机 NCCL 集合通信带宽；通过 `mpirun` 运行 nccl-tests | 多主机 |
 

@@ -29,3 +29,9 @@ curl -s http://127.0.0.1:8080/api/runs/<run-id>
 The progress response includes `job.status`, `elapsed_seconds`, `log_bytes`, `last_output_at`, `last_lines`, and whether the controller still has the job active. If elapsed time keeps increasing while `last_output_at` is unchanged, inspect the last lines and raw command output; a long-running GPU or SSH command may simply be producing no output.
 
 Hardware discovery, connection testing, remote installation/update, run cancellation and a live Markdown renderer are not yet implemented. Reports are available as plain Markdown and raw command output. The current `install.sh` is interactive and manages SSH and multiple nodes itself; it must be adapted before it can safely run as a web job.
+
+## Offline report comparison
+
+Open `ui/offline-report.html` directly in a modern browser, with no controller or network connection. Upload up to three `results.md` files to compare status distributions and inspect individual check details. Files are processed locally in the browser. Older Markdown reports are supported using their summary and included detail; their raw output may be truncated. Newly generated reports embed structured results and recorded command outputs, so a single Markdown file can be inspected offline. Reports can contain command output and other sensitive operational data; share them accordingly.
+
+Completed runs include a per-node test environment snapshot in JSON and Markdown. The snapshot records operating system, kernel, CPU, memory and the NCCL package version when available, plus the environment-related checks selected by the run. NCCL package version may differ from the library loaded by a workload. Basic and Extended profiles can select different inventory checks; unavailable and unselected data are identified. The Run history detail and offline report show the snapshot separately. Older reports do not contain a snapshot.

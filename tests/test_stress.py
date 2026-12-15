@@ -209,6 +209,17 @@ def test_multinode_dry_run(ctx, capsys):
     assert '--host host1,host2 --map-by ppr:4:node -np 8' in output
 
 
+
+def test_multinode_requires_known_common_gmf(ctx, monkeypatch):
+    ctx.nodes = ['host1', 'host2']
+    cfg = ctx.config['nvbandwidth']
+    cfg['multinode'] = True
+    cfg['tests']['gb300']['test_names'] = ['multinode_device_to_device_memcpy_read_sm']
+    for inventory in ({'host1': {}, 'host2': {}},
+                      {'host1': {'gmf': 'g1'}, 'host2': {'gmf': 'g2'}}):
+        monkeypatch.setattr(checks.multihost_checks, '_inventory', lambda ctx, inventory=inventory: inventory)
+        assert checks.nvbandwidth(ctx).status == 'FAIL'
+
 def test_sampling_overlaps_workload(ctx, monkeypatch):
     ctx.mock = False
     started, sampled = Event(), Event()

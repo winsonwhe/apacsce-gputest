@@ -77,9 +77,6 @@ def annotate(result, ctx):
         source = 'PDF example' if 'example reference' in result.metrics.get('threshold_source', '') else 'config default'
         add('largest-size busbw (GB/s), both placements', value, '>=',
             f'nccl.{ctx.network_mode}', source)
-    elif name == 'placement':
-        add('single-rack maximum hosts', cfg['placement']['rack_max_nodes'], '<=',
-            'placement.rack_max_nodes')
     if result.status in ('FAIL', 'WARN'):
         hints = cfg['troubleshooting']
         result.hints = list(dict.fromkeys(result.hints + hints.get(name, hints['default'])))
@@ -219,6 +216,72 @@ def print_summary(results):
     print(' | '.join(f'{sum(r.status == s for r in results)} {s}' for s in colors))
 
 
+def collect_environment(ctx, results):
+    """Record per-node facts and only the inventory checks selected for this run."""
+    from gputest import parsers
+
+    tools = ctx.config['tools']
+    commands = {
+        'os': ([tools['cat'], '/etc/os-release'], 'oca_os_release.txt'),
+        'kernel': ([tools.get('uname', 'uname'), '-srmo'], 'environment_uname.txt'),
+        'cpu': ([tools['lscpu']], 'lscpu_gb300.txt'),
+        'memory': ([tools['free'], '-b'], 'free_gb300.txt'),
+    }
+    inventory_checks = ('nvidia_smi', 'software_versions', 'numa_topology', 'cpu_inventory',
+                        'memory_inventory', 'bom_nic_inventory', 'local_nvme', 'rdma_iface',
+                        'rdma_link', 'gpu_topology', 'network_mode')
+    selected = {result.name: result for result in results if result.name in inventory_checks}
+    nodes = {}
+    for node in ctx.nodes or ['localhost']:
+        system = {}
+        for name, (cmd, fixture) in commands.items():
+            rr = ctx.run(cmd, node=node if ctx.nodes else None, timeout=30, mock_fixture=fixture)
+            if rr.skipped:
+                system[name] = {'status': 'not collected', 'reason': 'dry-run'}
+            elif rr.returncode:
+                system[name] = {'status': 'unavailable', 'reason': (rr.stderr.strip() or
+                                f'command exited {rr.returncode}')[:500]}
+            else:
+                if name == 'os':
+                    value = parsers.parse_os_release(rr.stdout)
+                elif name == 'cpu':
+                    cpu = parsers.parse_lscpu(rr.stdout)
+                    value = {'model': cpu['fields'].get('model_name'), 'architecture': cpu['fields'].get('architecture'),
+                             'logical_cpus': cpu['cpus'], 'sockets': cpu['sockets'],
+                             'cores_per_socket': cpu['cores_per_socket']}
+                elif name == 'memory':
+                    value = {'total_bytes': parsers.parse_free_bytes(rr.stdout)}
+                else:
+                    value = rr.stdout.strip()
+                system[name] = {'status': 'collected', 'value': value} if value and (
+                    not isinstance(value, dict) or any(v is not None for v in value.values())) else {
+                        'status': 'unavailable', 'reason': 'no recognizable output'}
+        # Package-manager version is informational; it may differ from the library loaded by a job.
+        version_attempts = [([tools['dpkg_query'], '-W', '-f=${Version}', 'libnccl2'], 'environment_nccl.txt'),
+                            ([tools['rpm'], '-q', '--qf', '%{VERSION}-%{RELEASE}', 'libnccl'], 'environment_nccl.txt')]
+        errors = []
+        for cmd, fixture in version_attempts:
+            rr = ctx.run(cmd, node=node if ctx.nodes else None, timeout=30, mock_fixture=fixture)
+            if rr.skipped:
+                system['nccl_package'] = {'status': 'not collected', 'reason': 'dry-run'}
+                break
+            if rr.returncode == 0 and rr.stdout.strip():
+                system['nccl_package'] = {'status': 'collected', 'value': rr.stdout.strip()}
+                break
+            errors.append((rr.stderr.strip() or f'{cmd[0]} exited {rr.returncode}')[:200])
+        else:
+            system['nccl_package'] = {'status': 'unavailable', 'reason': '; '.join(errors)}
+        checks = {}
+        for name, result in selected.items():
+            host_metrics = result.metrics.get('hosts')
+            metrics = host_metrics.get(node, {}) if isinstance(host_metrics, dict) else (
+                result.metrics if len(ctx.nodes) <= 1 else {})
+            checks[name] = {'status': result.status, 'summary': result.message, 'metrics': metrics}
+        nodes[node] = {'system': system, 'checks': checks}
+    return {'version': 1, 'level': ctx.config.get('_level'),
+            'not_reported': [name for name in inventory_checks if name not in selected], 'nodes': nodes}
+
+
 def write_json(results, run_meta, out_dir):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -239,7 +302,19 @@ def write_markdown(results, run_meta, out_dir):
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / 'results.md'
     lines = [f'# gputest run — {run_meta.get("run_id", "")}', '']
-    lines += [f'- **{key}**: {_cell(value)}' for key, value in run_meta.items()]
+    lines += [f'- **{key}**: {_cell(value)}' for key, value in run_meta.items() if key != 'environment']
+    environment = run_meta.get('environment', {})
+    if environment.get('nodes'):
+        lines += ['', '## Test environment', '',
+                  'Inventory checks not reported: ' + _cell(', '.join(environment.get('not_reported', [])) or 'none'),
+                  '', '| Node | Source | Status | Details |', '|---|---|---|---|']
+        for node, data in environment['nodes'].items():
+            for source, entry in data.get('system', {}).items():
+                lines.append('| ' + ' | '.join(_cell(v) for v in (node, source, entry['status'],
+                             entry.get('value', entry.get('reason', '')))) + ' |')
+            for source, entry in data.get('checks', {}).items():
+                lines.append('| ' + ' | '.join(_cell(v) for v in (node, source, entry['status'],
+                             entry.get('metrics') or entry.get('summary', ''))) + ' |')
     lines += ['', '| Check | Status | Summary | Threshold sources |', '|---|---|---|---|']
     for r in results:
         sources = ', '.join(dict.fromkeys(t['source'] for t in r.thresholds)) or 'No numeric threshold'
@@ -265,6 +340,16 @@ def write_markdown(results, run_meta, out_dir):
                 raw = raw_path.read_text()
                 lines += ['````text', raw[:4000].replace('````', '` ` ` `'),
                           '...(truncated; see raw file)' if len(raw) > 4000 else '', '````', '']
+    payload = {'version': 1, 'meta': run_meta, 'checks': []}
+    for result in results:
+        check = {k: v for k, v in vars(result).items() if not k.startswith('_')}
+        raw_path = Path(result.raw_output_file) if result.raw_output_file else None
+        check['raw_output'] = result._raw or (raw_path.read_text(errors='replace')
+                                               if raw_path and raw_path.is_file() else '')
+        payload['checks'].append(check)
+    # A JSON code block keeps the Markdown readable and permits offline import.
+    lines += ['', '## Machine-readable report', '', '```json',
+              json.dumps(payload, ensure_ascii=True, allow_nan=False).replace('`', '\\u0060'), '```']
     path.write_text('\n'.join(lines) + '\n')
     return path
 
@@ -327,7 +412,7 @@ def write_pdf(results, run_meta, out_dir):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     lines = [f'gputest run - {run_meta.get("run_id", "")}', '']
-    lines.extend(f'{key}: {value}' for key, value in run_meta.items())
+    lines.extend(f'{key}: {value}' for key, value in run_meta.items() if key != 'environment')
     lines += ['', 'CHECK RESULTS']
     for result in results:
         lines += [f'[{result.status}] {result.name}: {result.message}']

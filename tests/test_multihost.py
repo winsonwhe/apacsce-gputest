@@ -182,7 +182,7 @@ def test_pair_waits_for_readiness_and_returns_failure(tmp_path, monkeypatch):
     assert 'client' not in seen
 
 
-def test_placement_and_unknown_metadata():
+def test_node_selection_and_unknown_metadata():
     inv = {'a': {'gmf': 'g1', 'local_block': 'b1'},
            'b': {'gmf': 'g1', 'local_block': 'b1'},
            'c': {'gmf': 'g2', 'local_block': 'b2'}}

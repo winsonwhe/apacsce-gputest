@@ -24,6 +24,7 @@ tools:
   systemctl: systemctl
   ssh: ssh
   hostname: hostname
+  uname: uname
   ssh_keygen: ssh-keygen
   ssh_copy_id: ssh-copy-id
   ssh_keyscan: ssh-keyscan

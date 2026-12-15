@@ -217,6 +217,8 @@ def cmd_run(args, config: dict) -> None:
         "mock": ctx.mock,
         "config_file": str(Path(getattr(args, "config", "config")).resolve()),
     }
+    from gputest.reporting import collect_environment
+    run_meta['environment'] = collect_environment(ctx, results)
     jpath = write_json(results, run_meta, results_dir)
     mpath = write_markdown(results, run_meta, results_dir)
     ppath = write_pdf(results, run_meta, results_dir)
@@ -337,6 +339,8 @@ def cmd_report(args, _config: dict) -> None:
             raw_output_file=c.get("raw_output_file"),
             thresholds=c.get("thresholds", []),
             hints=c.get("hints", []),
+            duration_s=c.get("duration_s", 0),
+            command_outputs=c.get("command_outputs", []),
         )
         for c in data.get("checks", [])
     ]

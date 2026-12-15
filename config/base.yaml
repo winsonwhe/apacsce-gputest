@@ -516,11 +516,6 @@ troubleshooting:
   dcgmi:
   - Inspect each DCGM test/entity result and warning; check supported diagnostic level,
     permissions, idle GPUs and DCGM/driver compatibility.
-  placement:
-  - 'Unexpected GMF: keep jobs of up to 18 hosts inside one customerGpuMemoryFabric;
-    reduce --node-count or correct inventory.'
-  - Across racks, prefer GMFs with matching customerLocalBlock; inspect IMDS or inventory
-    when blocks differ.
   imex:
   - Check active nvidia-imex and nodes_config.cfg on every selected host; membership
     must stay within one GMF/rack, never across racks.
@@ -554,7 +549,6 @@ ipv6_levels:
 levels:
   ubuntu_basic: &id004
   - network_mode
-  - placement
   - nvidia_smi
   - software_versions
   - numa_topology
@@ -578,7 +572,6 @@ levels:
   - dcgmi
   ubuntu_extended: &id005
   - network_mode
-  - placement
   - nvidia_smi
   - software_versions
   - numa_topology
@@ -632,7 +625,6 @@ levels:
   - image_inventory
   - tool_inventory
   - network_mode
-  - placement
   - nvidia_smi
   - software_versions
   - numa_topology
@@ -658,7 +650,6 @@ levels:
   - image_inventory
   - tool_inventory
   - network_mode
-  - placement
   - nvidia_smi
   - software_versions
   - numa_topology

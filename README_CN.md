@@ -65,7 +65,7 @@ IPv6 RDMA 和 NCCL 检查至少需要两台主机；未配置的端点或阈值�
 
 | 类别 | 检查 |
 |---|---|
-| 环境与拓扑 | `network_mode`、`placement` |
+| 环境与拓扑 | `network_mode` |
 | 板载检查 | `nvidia_smi`、`software_versions`、`oca_version`、`numa_topology`、`numa_affinity`、`rdma_iface`、`rdma_link`、`gpu_topology`、`fabricmanager`、`imex`、`ssh_connectivity` |
 | RDMA 性能 | `rdma_bw`、`gpudirect_rdma`、`gdr_perf`、`rdma_lat`、`rdma_read`、`rdma_send` |
 | NCCL | `nccl_single_allreduce`、`nccl_single_alltoall`、`nccl_multi_allreduce`、`nccl_multi_alltoall` |

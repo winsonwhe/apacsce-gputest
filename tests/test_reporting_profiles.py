@@ -69,6 +69,40 @@ def test_report_sources_hints_escape_and_raw_lines(tmp_path):
     assert '[raw.txt](raw.txt)' in text
 
 
+def test_environment_report_preserves_host_values_and_selection(tmp_path):
+    from gputest.reporting import collect_environment
+
+    ctx = context(tmp_path)
+    ctx.nodes = ['host-a', 'host-b']
+    ctx.config['_level'] = 'basic'
+    results = [Result('nvidia_smi', 'PASS', 'GPU collected',
+                      {'hosts': {'host-a': {'gpu_count': 1}, 'host-b': {'gpu_count': 2}}})]
+    environment = collect_environment(ctx, results)
+    assert environment['level'] == 'basic'
+    assert 'cpu_inventory' in environment['not_reported']
+    assert environment['nodes']['host-a']['checks']['nvidia_smi']['metrics']['gpu_count'] == 1
+    assert environment['nodes']['host-b']['checks']['nvidia_smi']['metrics']['gpu_count'] == 2
+    assert environment['nodes']['host-a']['system']['cpu']['value']['logical_cpus'] == 144
+    meta = {'run_id': 'env-test', 'environment': environment}
+    data = json.loads(write_json(results, meta, tmp_path).read_text())
+    markdown = write_markdown(results, meta, tmp_path).read_text()
+    payload = json.loads(markdown.split('## Machine-readable report\n\n```json\n')[1].split('\n```')[0])
+    assert data['environment'] == payload['meta']['environment'] == environment
+    assert '## Test environment' in markdown and 'host-b' in markdown
+
+
+def test_environment_marks_unavailable_and_dry_run(tmp_path, monkeypatch):
+    from gputest.core import RunResult
+    from gputest.reporting import collect_environment
+
+    ctx = context(tmp_path)
+    monkeypatch.setattr(ctx, 'run', lambda *args, **kwargs: RunResult('', 'missing', 127, 0))
+    environment = collect_environment(ctx, [])
+    assert environment['nodes']['localhost']['system']['os'] == {'status': 'unavailable', 'reason': 'missing'}
+    monkeypatch.setattr(ctx, 'run', lambda *args, **kwargs: RunResult('', '', 0, 0, skipped=True))
+    assert collect_environment(ctx, [])['nodes']['localhost']['system']['cpu']['status'] == 'not collected'
+
+
 @pytest.mark.parametrize('name', ['nvbandwidth', 'babelstream'])
 def test_baseline_local_performance_regression(tmp_path, monkeypatch, name):
     ctx = context(tmp_path, baseline='save', baseline_file=tmp_path / 'healthy.json')

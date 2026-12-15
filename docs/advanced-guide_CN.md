@@ -217,7 +217,6 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 | 类别 | 检查 | 内容与主要命令 | 条件 |
 |---|---|---|---|
 | nccl | `nccl_single_alltoall`、`nccl_single_allreduce` | 单机 NCCL 集合通信带宽；`alltoall_perf`、`all_reduce_perf` | 本地主机 |
-| onboarding | `placement` | GPU 内存 fabric 和部署组位置；IMDS 查询或配置的清单 | 多主机 |
 | onboarding | `imex` | IMEX 服务和多主机成员；节点配置文件、`systemctl`、IMDS | GB200、GB300；多主机 |
 | nccl | `nccl_multi_allreduce`、`nccl_multi_alltoall` | 多主机 NCCL 集合通信带宽；通过 `mpirun` 运行 nccl-tests | 多主机 |
 | ipv6 | `ipv6_nccl_multi_allreduce`、`ipv6_nccl_multi_alltoall` | 使用 IPv6 bootstrap 和 socket 配置的多主机 NCCL 集合通信 | extended；多主机 |
@@ -272,7 +271,7 @@ python3 -m gputest.cli run --sku gb300 --nodes n1,n2 \
 
 这些数据平面探测不会审计所有 VCN 路由表、安全列表、网络安全组或物理交换机端口。基于 CFAB 的前端 RDMA 和特定 TCP-over-RDMA 协议尚未实现，需先确认部署含义及支持的软硬件栈。协商链路速率不等于实测应用吞吐；应在建立可靠基线后再配置 200/400 Gb/s 目标。
 
-NCCL/placement 根据 `customerGpuMemoryFabric`（GMF）对节点分组。最多 18 台主机的任务必须位于同一 GMF；更大任务优先选择相同 `customerLocalBlock`。跨机架的 block 不同或未知时报告 WARN。`--node-count N` 为 NCCL 选择 N 台候选主机；单机检查仍覆盖全部 `--nodes`。非 OCI 清单或额外机架成员可显式配置：
+NCCL 根据 `customerGpuMemoryFabric`（GMF）对节点分组。最多 18 台主机的任务必须位于同一 GMF；更大任务优先选择相同 `customerLocalBlock`。跨机架的 block 不同或未知时报告 WARN。`--node-count N` 为 NCCL 选择 N 台候选主机；单机检查仍覆盖全部 `--nodes`。非 OCI 清单或额外机架成员可显式配置：
 
 ```yaml
 placement:

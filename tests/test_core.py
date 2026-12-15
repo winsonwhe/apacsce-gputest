@@ -423,6 +423,17 @@ class TestReportWriters:
         md = path.read_text()
         assert "## nvidia_smi" in md and "PASS" in md
 
+    def test_markdown_embeds_complete_offline_data(self, tmp_path):
+        results = self._results()
+        results[0]._raw = 'full output `example`'
+        results[0].command_outputs = ['# cmd: nvidia-smi\nGPU output']
+        md = write_markdown(results, self._meta(), tmp_path).read_text()
+        payload = md.split('## Machine-readable report\n\n```json\n', 1)[1].split('\n```', 1)[0]
+        data = _json.loads(payload)
+        assert data['meta']['run_id'] == 'test-001'
+        assert data['checks'][0]['raw_output'] == 'full output `example`'
+        assert data['checks'][0]['command_outputs'] == ['# cmd: nvidia-smi\nGPU output']
+
     def test_pdf_written_with_concrete_metrics(self, tmp_path):
         path = write_pdf(self._results(), self._meta(), tmp_path)
         data = path.read_bytes()

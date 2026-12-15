@@ -42,7 +42,6 @@ const catalogDetails = [
   ['Storage validation','diagnostics','object_upload','OCI Object Storage upload throughput and temporary object cleanup','oci os object put; oci os object delete','All; enable and configure source file, bucket and access'],
   ['Distributed GPU validation','nccl','nccl_single_alltoall','One-host GPU-to-GPU all-to-all: GPUs exchange data directly; no MPI','alltoall_perf -b 8 -e 8G -f 2 -g <gpu-count>','All GPUs on the local host'],
   ['Distributed GPU validation','nccl','nccl_single_allreduce','One-host GPU-to-GPU all-reduce: GPUs reduce values and share the result; no MPI','all_reduce_perf -b 8 -e 8G -f 2 -g <gpu-count>','All GPUs on the local host'],
-  ['Distributed GPU validation','preflight','placement','GPU memory fabric and deployment-group placement','IMDS curl; select hosts from inventory','All; multi-host'],
   ['Distributed GPU validation','preflight','imex','IMEX service and configured multi-host membership','cat /etc/nvidia-imex/nodes_config.cfg; systemctl is-active nvidia-imex','GB200, GB300; multi-host'],
   ['Distributed GPU validation','nccl','nccl_multi_allreduce','Cross-host MPI all-reduce: one rank per GPU reduces values and shares the result','mpirun ... all_reduce_perf -b 1G -e 16G -f 2 -g 1 -n 50','Selected hosts; one MPI rank per GPU'],
   ['Distributed GPU validation','nccl','nccl_multi_alltoall','Cross-host MPI all-to-all: one rank per GPU exchanges data with every other rank','mpirun ... alltoall_perf -b 1G -e 16G -f 2 -g 1 -n 50','Selected hosts; one MPI rank per GPU'],
@@ -209,6 +208,15 @@ function renderResults(checks, jobStatus) {
   $('result-summary').innerHTML = `<div class="result-overview"><div class="result-chart" role="img" aria-label="${escapeHtml(`Check results: ${description}`)}" style="background:conic-gradient(${segments.join(',')})"><div class="result-chart-center"><strong>${checks.length}</strong><span>checks</span></div></div><div class="result-breakdown"><div><h3>Check results</h3><p>Results by check status</p></div><div class="result-counts">${groups.map(group => `<div class="result-count"><span class="result-swatch" style="background:${group.color}"></span><span>${group.label}</span><strong>${group.count}</strong></div>`).join('')}</div></div></div><h3 class="result-list-title">Check details <span>${checks.length}</span></h3>`;
   $('result-checks').innerHTML=checks.map(c=>`<details class="result-check"><summary><span class="status-pill ${escapeHtml(String(c.status || '').toLowerCase())}">${escapeHtml(c.status)}</span> ${escapeHtml(c.name)} <small>${Number(c.duration_s || 0).toFixed(1)}s</small> — ${escapeHtml(c.message)}</summary><pre>${escapeHtml(JSON.stringify({metrics:c.metrics,thresholds:c.thresholds,hints:c.hints},null,2))}</pre>${c.raw_output_file?`<a class="text-button" target="_blank" rel="noopener" href="/api/runs/${idForRaw()}/raw?file=${encodeURIComponent(c.raw_output_file)}">Open raw command and output →</a>`:''}</details>`).join('');
 }
+function renderEnvironment(environment, jobStatus) {
+  const container = $('result-environment');
+  if (!environment?.nodes) {
+    container.innerHTML = `<h3>Test environment</h3><p class="help">${['created','running'].includes(jobStatus) ? 'Environment information will appear when the run finishes.' : 'No environment snapshot is available for this report.'}</p>`;
+    return;
+  }
+  const format = value => escapeHtml(typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value ?? 'Unavailable'));
+  container.innerHTML = `<h3>Test environment</h3><p class="help">System information and inventory checks collected for this run. Check status may summarize multiple nodes; available fields depend on the selected checks.</p><p class="help">Not reported: ${escapeHtml((environment.not_reported || []).join(', ') || 'none')}</p>` + Object.entries(environment.nodes).map(([node, data]) => `<details class="environment-node" open><summary>${escapeHtml(node)}</summary><div class="environment-table"><table><thead><tr><th>Source</th><th>Status</th><th>Details</th></tr></thead><tbody>${Object.entries(data.system || {}).map(([name, item]) => `<tr><td>${escapeHtml(name)}</td><td>${escapeHtml(item.status)}</td><td><pre>${format(item.value ?? item.reason)}</pre></td></tr>`).join('')}${Object.entries(data.checks || {}).map(([name, item]) => `<tr><td>${escapeHtml(name)}</td><td>${escapeHtml(item.status)}</td><td><pre>${format(Object.keys(item.metrics || {}).length ? item.metrics : item.summary)}</pre></td></tr>`).join('')}</tbody></table></div></details>`).join('');
+}
 function idForRaw() { return encodeURIComponent(state.current); }
 function renderProgress(progress, jobStatus) {
   const data = progress.check_progress;
@@ -252,6 +260,7 @@ function cancelTitleEdit(){
 async function details(id){
   const editing = state.titleEditing && state.current === id;
   state.current=id; const [data, progress]=await Promise.all([api(`/api/runs/${id}`), api(`/api/runs/${id}/progress`)]); const job=data.job; view('history'); $('run-detail').hidden=false; if (!editing) { setTitleDisplay(job.title || `Run ${id.slice(0,12)}`); $('detail-title-input').hidden=true; $('detail-title-display').hidden=false; } $('detail-status').textContent=`${job.status} · ${job.sku} / ${job.level}`; $('progress-status').textContent = progress.last_output_at ? `Elapsed ${Math.floor(progress.elapsed_seconds || 0)}s · ${progress.log_bytes} log bytes · last output ${new Date(progress.last_output_at * 1000).toLocaleTimeString()}` : `Elapsed ${Math.floor(progress.elapsed_seconds || 0)}s · waiting for output`; renderProgress(progress, job.status); $('run-log').textContent=data.log || 'Waiting for output…'; $('report-link').href=`/api/runs/${id}/markdown`; $('report-link').hidden=!data.result; $('pdf-link').href=`/api/runs/${id}/pdf`; $('pdf-link').hidden=!data.result;
+  renderEnvironment(data.result?.environment, job.status);
   renderResults(data.result?.checks || [], job.status);
   clearTimeout(state.timer); if(['created','running'].includes(job.status)) state.timer=setTimeout(()=>details(id).catch(e=>notice(e.message)),2000);
 }

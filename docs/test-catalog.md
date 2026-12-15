@@ -94,7 +94,6 @@ The Category column retains the CLI registry category.
 |---|---|---|---|---|
 | nccl | `nccl_single_alltoall` | One-host GPU-to-GPU all-to-all: GPUs exchange data directly; no MPI | `alltoall_perf -b 8 -e 8G -f 2 -g <gpu-count>` | All GPUs on the local host |
 | nccl | `nccl_single_allreduce` | One-host GPU-to-GPU all-reduce: GPUs reduce values and share the result; no MPI | `all_reduce_perf -b 8 -e 8G -f 2 -g <gpu-count>` | All GPUs on the local host |
-| onboarding | `placement` | GPU memory fabric and deployment-group placement | IMDS `curl` as in `network_mode`; select hosts from returned or configured inventory | All; multi-host |
 | onboarding | `imex` | IMEX service and configured multi-host membership | `cat /etc/nvidia-imex/nodes_config.cfg`; `systemctl is-active nvidia-imex`; IMDS `curl` | GB200, GB300; multi-host |
 | nccl | `nccl_multi_allreduce` | Cross-host MPI all-reduce: one rank per GPU reduces values and shares the result | `mpirun [host, rank and environment options] all_reduce_perf -b 1G -e 16G -f 2 -g 1 -n 50` | Selected hosts; one MPI rank per GPU |
 | nccl | `nccl_multi_alltoall` | Cross-host MPI all-to-all: one rank per GPU exchanges data with every other rank | `mpirun [host, rank and environment options] alltoall_perf -b 1G -e 16G -f 2 -g 1 -n 50` | Selected hosts; one MPI rank per GPU |

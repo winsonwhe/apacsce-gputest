@@ -46,6 +46,7 @@ class Result:
     thresholds: list[dict] = field(default_factory=list)
     hints: list[str] = field(default_factory=list)
     duration_s: float = 0.0
+    command_outputs: list[str] = field(default_factory=list)
 
     def __post_init__(self):
         if self.status not in VALID_STATUSES:
@@ -472,6 +473,7 @@ def run_checks(
             results[-1].duration_s = time.monotonic() - check_started
             write_progress()
             continue
+        previous_files = set(ctx.results_dir.rglob('*.txt')) if ctx.results_dir.exists() else set()
         try:
             # Workloads/onboarding checks run on every requested host. Coordinating checks
             # already consume ctx.nodes and must run only once.
@@ -509,6 +511,11 @@ def run_checks(
             result = Result(name=name, status="FAIL", message=f"exception: {exc}")
 
         result.duration_s = time.monotonic() - check_started
+        if not ctx.dry_run and ctx.results_dir.exists():
+            for command_file in sorted(set(ctx.results_dir.rglob('*.txt')) - previous_files):
+                content = command_file.read_text(errors='replace')
+                if content.startswith('# cmd: '):
+                    result.command_outputs.append(content)
 
         if result._raw and not ctx.dry_run:
             ctx.results_dir.mkdir(parents=True, exist_ok=True)

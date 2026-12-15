@@ -474,16 +474,3 @@ def network_mode(ctx: RunContext) -> Result:
                   'dry-run' if ctx.dry_run else ('; '.join(issues) or
                   (f'IMDS unavailable on {unavailable}; using {ctx.network_mode}' if unavailable else ctx.network_mode)),
                   {'hosts': {str(n): v for n, v in inventory.items()}})
-
-
-@check('placement', category='onboarding', requires_multi_host=True)
-def placement(ctx: RunContext) -> Result:
-    inventory = _inventory(ctx)
-    count = ctx.node_count if ctx.node_count is not None else len(ctx.nodes)
-    nodes = select_nodes(inventory, count, ctx.config['placement']['rack_max_nodes'])
-    blocks = {inventory[n].get('local_block') for n in nodes}
-    warning = count > ctx.config['placement']['rack_max_nodes'] and (None in blocks or len(blocks) > 1)
-    return Result('placement', 'SKIP' if ctx.dry_run else ('WARN' if warning else 'PASS'),
-                  'dry-run' if ctx.dry_run else ('mismatched or unknown customerLocalBlock across racks' if warning
-                  else 'GMF/local-block placement selected'),
-                  {'nodes': nodes, 'inventory': inventory})

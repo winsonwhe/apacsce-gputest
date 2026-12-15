@@ -28,7 +28,7 @@ use that output when recording the hardware baseline.
 | Stress and bandwidth | `gpu_burn`, `gpu_fryer`, `nvbandwidth`, `babelstream` | CUDA architecture and build flags, runtime duration, numerical errors, thermal/cooling/power behavior, telemetry, GPU balance, native output units and test names, P2P/NVLink availability, device selection and SKU-specific floors. Fryer is a load tool and cannot certify numerical correctness. |
 | DCGM | `dcgmi` | Installed JSON/schema and supported diagnostic levels, runtime permissions, entity-level findings, idle-GPU requirements and the actual coverage of r1/r2/r3/r4. |
 | SSH and execution | `ssh_connectivity` | Controller-to-host and launcher-to-peer keys, host-key policy, timeouts, remote permissions, cancellation and cleanup. A passing probe does not provision a full mesh. |
-| Placement and IMEX | `placement`, `imex` | IMDS GMF/local-block values, one-GMF selection, cross-rack preference, expected rack limits, membership/IPs, per-GMF service state and transport health. State or membership alone does not prove IMEX transport. These checks apply to IMEX-capable SKUs. |
+| Topology and IMEX | `imex` | IMDS GMF/local-block values, one-GMF selection, cross-rack preference, expected rack limits, membership/IPs, per-GMF service state and transport health. State or membership alone does not prove IMEX transport. These checks apply to IMEX-capable SKUs. |
 | NCCL | `nccl_single_allreduce`, `nccl_single_alltoall`, `nccl_multi_allreduce`, `nccl_multi_alltoall`, `ipv6_nccl_multi_allreduce`, `ipv6_nccl_multi_alltoall` | nccl-tests options and output, rank count, 16 GiB completion, correctness counters, MPI/UCX/HPC-X launch, exported environment, HCA/interface/GID/traffic-class settings, placement, IMEX/MNNVL/NVLS behavior and scale-specific thresholds. Calibrate each SKU, network mode, IP family and host count. |
 | Frontend network | `nic_inventory`, `network_ping`, `tcp_bandwidth` | Configured interface link/speed and optional LLDP peer, source-to-target IPv4/IPv6 paths, VRF selection, packet loss, iperf3 JSON parsing and throughput floors. These checks are opt-in and site-specific. |
 | Storage | `filesystem_perf`, `lustre_client`, `storage` | Configured filesystems, mount and striping data, fio safety/permissions, read/write performance and thresholds. Write jobs require an explicit directory and size. |
@@ -39,8 +39,7 @@ use that output when recording the hardware baseline.
 
 The exact lists are defined in `config/base.yaml` (with SKU and environment
 overlays). In the default profiles, `basic` is the host handover gate,
-`ubuntu_extended` adds stress, bandwidth, DCGM and RDMA, and `custom_image_extended` adds placement,
-IMEX and multi-host NCCL. A10 profiles intentionally omit RDMA and multi-host
+`ubuntu_extended` adds stress, bandwidth, DCGM and RDMA, and `custom_image_extended` includes IMEX and multi-host NCCL. A10 profiles intentionally omit RDMA and multi-host
 NCCL for the supported no-RDMA deployment. Storage, frontend-network and
 object-storage checks remain opt-in through `--tests` and their configuration
 blocks.

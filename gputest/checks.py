@@ -55,6 +55,7 @@ def nvidia_smi(ctx: RunContext) -> Result:
     gpu_count_min = sku.get("gpu_count_min", expected_count)
     actual_count = len(parsed)
     metrics["gpu_count"] = actual_count
+    metrics["gpus"] = parsed
     if expected_count and actual_count != expected_count:
         # For A10 a partial host (1-3 GPUs) is acceptable if within [gpu_count_min, gpu_count]
         if gpu_count_min is not None and (actual_count < gpu_count_min or actual_count > expected_count):
@@ -797,9 +798,9 @@ def nvbandwidth(ctx: RunContext) -> Result:
     if any(n.startswith('multinode_') != multi for n in names):
         return Result('nvbandwidth', 'FAIL', 'test names must match multinode setting')
     if multi:
-        placed = multihost_checks.placement(ctx)
-        inventory = placed.metrics['inventory']
-        if not ctx.dry_run and len({entry['gmf'] for entry in inventory.values()}) != 1:
+        inventory = multihost_checks._inventory(ctx)
+        gmfs = {entry.get('gmf') for entry in inventory.values()}
+        if not ctx.dry_run and (None in gmfs or '' in gmfs or len(gmfs) != 1):
             return Result('nvbandwidth', 'FAIL', 'multi-node NVLink must stay inside one GMF')
         imex = multihost_checks.imex(ctx, inventory=inventory)
         if imex.status == 'FAIL':

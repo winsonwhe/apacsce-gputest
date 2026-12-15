@@ -310,7 +310,6 @@ The Category column retains the CLI registry category.
 |---|---|---|---|---|
 | nccl | `nccl_single_alltoall` | One-host GPU-to-GPU all-to-all: GPUs exchange data directly; no MPI | `alltoall_perf -b 8 -e 8G -f 2 -g <gpu-count>` | All GPUs on the local host |
 | nccl | `nccl_single_allreduce` | One-host GPU-to-GPU all-reduce: GPUs reduce values and share the result; no MPI | `all_reduce_perf -b 8 -e 8G -f 2 -g <gpu-count>` | All GPUs on the local host |
-| onboarding | `placement` | GPU memory fabric and deployment-group placement | IMDS `curl` as in `network_mode`; select hosts from returned or configured inventory | All; multi-host |
 | onboarding | `imex` | IMEX service and configured multi-host membership | `cat /etc/nvidia-imex/nodes_config.cfg`; `systemctl is-active nvidia-imex`; IMDS `curl` | GB200, GB300; multi-host |
 | nccl | `nccl_multi_allreduce` | Cross-host MPI all-reduce: one rank per GPU reduces values and shares the result | `mpirun [host, rank and environment options] all_reduce_perf -b 1G -e 16G -f 2 -g 1 -n 50` | Selected hosts; one MPI rank per GPU |
 | ipv6 | `ipv6_nccl_multi_allreduce`, `ipv6_nccl_multi_alltoall` | Cross-host NCCL collectives using IPv6 bootstrap and socket settings | Same nccl-tests commands with the IPv6 profile environment | Extended levels; multi-host |
@@ -485,7 +484,7 @@ supported hardware and software stack are confirmed. Negotiated line speed is no
 the same as measured application throughput; configure 200/400 Gb/s targets only
 after establishing a suitable known-good baseline.
 
-NCCL/placement group nodes by `customerGpuMemoryFabric` (GMF). Jobs of up to
+NCCL groups nodes by `customerGpuMemoryFabric` (GMF). Jobs of up to
 18 hosts must fit one GMF; larger jobs prefer matching `customerLocalBlock`.
 Different or unknown blocks across racks produce WARN. `--node-count N` selects
 N candidates for NCCL; per-host checks still cover all `--nodes`. Non-OCI

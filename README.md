@@ -66,7 +66,7 @@ The controller and UI expose the same registry. The UI **Test catalog** groups c
 
 | Category | Checks |
 |---|---|
-| Environment and topology | `network_mode`, `placement` |
+| Environment and topology | `network_mode` |
 | Board checks | `nvidia_smi`, `software_versions`, `oca_version`, `numa_topology`, `numa_affinity`, `rdma_iface`, `rdma_link`, `gpu_topology`, `fabricmanager`, `imex`, `ssh_connectivity` |
 | RDMA performance | `rdma_bw`, `gpudirect_rdma`, `gdr_perf`, `rdma_lat`, `rdma_read`, `rdma_send` |
 | NCCL | `nccl_single_allreduce`, `nccl_single_alltoall`, `nccl_multi_allreduce`, `nccl_multi_alltoall` |
