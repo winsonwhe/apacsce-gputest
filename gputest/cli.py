@@ -273,6 +273,21 @@ def cmd_setup_ssh(args, config: dict) -> None:
 
     ssh_opts = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10',
                 '-o', 'StrictHostKeyChecking=accept-new', '-i', str(key)]
+
+    def scp_target(target: str, remote_path: str) -> str:
+        """Format an scp destination, bracketing literal IPv6 addresses.
+
+        Unlike ssh, scp uses the first colon to split ``host:path``.  A raw
+        IPv6 literal therefore gets parsed as a malformed host/path pair;
+        RFC 3986-style brackets make the destination unambiguous.
+        """
+        login, sep, host = target.partition('@')
+        if not sep:
+            host = target
+        if host.count(':') >= 2:
+            host = f'[{host}]'
+        return f'{login + "@" if sep else ""}{host}:{remote_path}'
+
     peer_hosts = ' '.join(n.split('@')[-1] for n in targets)
     for target in targets:
         # The bootstrap identity must already be accepted by the image.  The
@@ -280,8 +295,8 @@ def cmd_setup_ssh(args, config: dict) -> None:
         # launcher-to-peer SSH uses the same identity everywhere.
         prepare_dir = execute([tools['ssh'], *ssh_opts, '--', target,
                                'umask 077; mkdir -p ~/.ssh; chmod 700 ~/.ssh'])
-        copy_key = execute([tools['scp'], *ssh_opts, str(key), f'{target}:.ssh/id_rsa'])
-        copy_pub = execute([tools['scp'], *ssh_opts, str(public_key), f'{target}:.ssh/id_rsa.pub'])
+        copy_key = execute([tools['scp'], *ssh_opts, str(key), scp_target(target, '.ssh/id_rsa')])
+        copy_pub = execute([tools['scp'], *ssh_opts, str(public_key), scp_target(target, '.ssh/id_rsa.pub')])
         prepare = execute([tools['ssh'], *ssh_opts, '--', target,
                            ("umask 077; mkdir -p ~/.ssh; chmod 700 ~/.ssh; "
                             "cat ~/.ssh/id_rsa.pub >> ~/.ssh/authorized_keys; "

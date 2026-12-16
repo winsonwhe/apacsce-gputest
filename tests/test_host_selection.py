@@ -57,3 +57,29 @@ def test_setup_ssh_accepts_config_without_tools_fragment(tmp_path, monkeypatch, 
     output = capsys.readouterr().out
     assert 'ssh-keygen' in output
     assert 'ssh-keyscan' in output
+
+
+def test_setup_ssh_brackets_ipv6_destinations(tmp_path, monkeypatch, capsys):
+    from gputest import cli
+
+    monkeypatch.setattr(cli.Path, 'home', classmethod(lambda cls: tmp_path))
+    args = build_parser().parse_args([
+        'setup-ssh', '--nodes', '2603:c022:4008:5bab:0:2c94:b222:dedf',
+        '--user', 'ubuntu', '--dry-run'
+    ])
+    cli.cmd_setup_ssh(args, cli.load_config('config'))
+    output = capsys.readouterr().out
+    assert 'ubuntu@[2603:c022:4008:5bab:0:2c94:b222:dedf]:.ssh/id_rsa' in output
+    assert '-- ubuntu@2603:c022:4008:5bab:0:2c94:b222:dedf' in output
+
+
+def test_setup_ssh_brackets_unqualified_ipv6_destinations(tmp_path, monkeypatch, capsys):
+    from gputest import cli
+
+    monkeypatch.setattr(cli.Path, 'home', classmethod(lambda cls: tmp_path))
+    args = build_parser().parse_args([
+        'setup-ssh', '--nodes', '2603:c022:4008:5bab:0:2c94:b222:dedf', '--dry-run'
+    ])
+    cli.cmd_setup_ssh(args, cli.load_config('config'))
+    output = capsys.readouterr().out
+    assert '[2603:c022:4008:5bab:0:2c94:b222:dedf]:.ssh/id_rsa' in output
