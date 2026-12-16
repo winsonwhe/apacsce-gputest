@@ -412,7 +412,7 @@ fallback; pass `--network-mode` to preview the desired commands.
 
 ### Optional network and storage acceptance checks
 
-The following optional checks can be enabled independently for Standard and
+The following optional checks can be enabled independently for
 Extended validation. Each remains disabled until its own configuration is enabled
 and its required paths or interfaces are supplied. They can also be selected
 with `--tests`. Configure tool paths under `tools` in

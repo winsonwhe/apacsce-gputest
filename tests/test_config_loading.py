@@ -13,7 +13,7 @@ def test_modular_loader_selects_one_sku_and_default_environment():
     assert config["skus"]["gb300"]["gpu_count"] == 4
     assert config["_environment"] == "default"
     assert config["tools"]["nvidia_smi"] == "nvidia-smi"
-    assert set(config["levels"]) >= {"basic", "standard", "extended"}
+    assert set(config["levels"]) >= {"basic", "extended"}
 
 
 def test_modular_loader_supports_environment_overlay(tmp_path):

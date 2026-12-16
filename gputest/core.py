@@ -184,8 +184,8 @@ class RunContext:
 
     def burn_duration_s(self, check_name: str = 'gpu_burn'):
         level = self.config.get('_level', 'extended')
-        # Per-SKU aliases (for example h100_standard) share the base duration.
-        if level.rsplit('_', 1)[-1] in {'basic', 'standard', 'extended'}:
+        # Per-SKU aliases share the base duration.
+        if level.rsplit('_', 1)[-1] in {'basic', 'extended'}:
             level = level.rsplit('_', 1)[-1]
         settings = self.config['level_settings'][level]
         if check_name == 'gpu_fryer':

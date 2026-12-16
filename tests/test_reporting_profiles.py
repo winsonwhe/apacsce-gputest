@@ -36,7 +36,7 @@ def test_all_levels_have_registered_checks(tmp_path):
 
 def test_a10_profiles_omit_unavailable_fabric_checks(tmp_path):
     cfg = load_config(ROOT / 'config')
-    for level in ('a10_basic', 'a10_standard', 'a10_extended'):
+    for level in ('a10_basic', 'a10_extended'):
         checks = set(cfg['levels'][level])
         assert not checks & {
             'rdma_iface', 'gpudirect_rdma', 'rdma_perf', 'rdma_read',
@@ -159,7 +159,7 @@ def test_vrf_failure_produces_targeted_hint(tmp_path, monkeypatch, problem):
 @pytest.mark.parametrize(('selection', 'level_args', 'expected'), [
     ('gpu_fryer', [], 'basic'),
     ('gpu_fryer', ['--level', 'extended'], 'extended'),
-    ('gpu_topology', [], 'standard'),
+    ('gpu_topology', [], 'extended'),
 ])
 def test_cli_default_level_for_burn_selection(tmp_path, capsys, selection, level_args, expected):
     ctx = context(tmp_path)

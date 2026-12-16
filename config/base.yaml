@@ -5,8 +5,8 @@ level_settings:
     description: 'Manual-aligned onboarding: topology, GPU, NUMA, RDMA, NCCL, local NVMe,
       bandwidth, stress and DCGM.'
   extended:
-    burn_duration_s: 1200
-    gpu_fryer_duration_s: 300
+    burn_duration_s: 120
+    gpu_fryer_duration_s: 60
     description: 'Manual-aligned onboarding plus project-specific BOM, service, kernel,
       PCIe, NVLink, clock, SSH, RDMA and network diagnostics.'
   custom_image_basic:
@@ -14,13 +14,9 @@ level_settings:
     gpu_fryer_duration_s: 60
     description: Custom image gate plus the Ubuntu basic validation set.
   custom_image_extended:
-    burn_duration_s: 1200
-    gpu_fryer_duration_s: 300
+    burn_duration_s: 120
+    gpu_fryer_duration_s: 60
     description: Custom image gate plus the Ubuntu extended validation set.
-  standard:
-    burn_duration_s: 1200
-    gpu_fryer_duration_s: 300
-    description: Deprecated alias for ubuntu_extended.
 baseline:
   tolerance_pct: 20
   tolerance_pct_by_check:
@@ -326,12 +322,10 @@ dcgmi:
     extended: 3
     custom_image_basic: 2
     custom_image_extended: 3
-    standard: 3
     ubuntu_basic: 2
     ubuntu_extended: 3
     a10_basic: 2
     a10_extended: 3
-    a10_standard: 3
     a10_custom_image_basic: 2
     a10_custom_image_extended: 3
   timeout_s: 3600
@@ -547,6 +541,7 @@ levels:
   - gpu_topology
   - imex
   - local_nvme
+  - bom_nic_inventory
   - rdma_bw
   - gpudirect_rdma
   - gdr_perf
@@ -570,6 +565,7 @@ levels:
   - gpu_topology
   - imex
   - local_nvme
+  - bom_nic_inventory
   - rdma_bw
   - gpudirect_rdma
   - gdr_perf
@@ -584,7 +580,6 @@ levels:
   - dcgmi
   - cpu_inventory
   - memory_inventory
-  - bom_nic_inventory
   - rack_capacity
   - oca_version
   - fabricmanager
@@ -618,6 +613,7 @@ levels:
   - gpu_topology
   - imex
   - local_nvme
+  - bom_nic_inventory
   - rdma_bw
   - gpudirect_rdma
   - gdr_perf
@@ -680,7 +676,6 @@ levels:
   - network_oci
   basic: *id004
   extended: *id005
-  standard: *id005
   a10_basic:
   - network_mode
   - nvidia_smi
@@ -689,6 +684,8 @@ levels:
   - numa_topology
   - numa_affinity
   - gpu_topology
+  - bom_nic_inventory
+  - local_nvme
   - fabricmanager
   - nccl_single_allreduce
   - nccl_single_alltoall
@@ -709,6 +706,8 @@ levels:
   - numa_topology
   - numa_affinity
   - gpu_topology
+  - bom_nic_inventory
+  - local_nvme
   - fabricmanager
   - nccl_single_allreduce
   - nccl_single_alltoall
@@ -733,6 +732,8 @@ levels:
   - numa_topology
   - numa_affinity
   - gpu_topology
+  - bom_nic_inventory
+  - local_nvme
   - fabricmanager
   - nccl_single_allreduce
   - nccl_single_alltoall
@@ -755,6 +756,8 @@ levels:
   - numa_topology
   - numa_affinity
   - gpu_topology
+  - bom_nic_inventory
+  - local_nvme
   - fabricmanager
   - nccl_single_allreduce
   - nccl_single_alltoall
@@ -769,42 +772,34 @@ levels:
   - clocks_throttle
   - gpu_burn
   - link_flapping
-  a10_standard: *id006
   a100_basic: *id004
   a100_extended: *id005
   a100_custom_image_basic: *id007
   a100_custom_image_extended: *id008
-  a100_standard: *id005
   h100_basic: *id004
   h100_extended: *id005
   h100_custom_image_basic: *id007
   h100_custom_image_extended: *id008
-  h100_standard: *id005
   h200_basic: *id004
   h200_extended: *id005
   h200_custom_image_basic: *id007
   h200_custom_image_extended: *id008
-  h200_standard: *id005
   l40s_basic: *id004
   l40s_extended: *id005
   l40s_custom_image_basic: *id007
   l40s_custom_image_extended: *id008
-  l40s_standard: *id005
   b200_basic: *id004
   b200_extended: *id005
   b200_custom_image_basic: *id007
   b200_custom_image_extended: *id008
-  b200_standard: *id005
   gb200_basic: *id004
   gb200_extended: *id005
   gb200_custom_image_basic: *id007
   gb200_custom_image_extended: *id008
-  gb200_standard: *id005
   gb300_basic: *id004
   gb300_extended: *id005
   gb300_custom_image_basic: *id007
   gb300_custom_image_extended: *id008
-  gb300_standard: *id005
 image_inventory:
   enabled: true
   timeout_s: 30

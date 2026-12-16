@@ -55,7 +55,7 @@ python3 -m gputest.cli run --sku gb300 --tests network_ping,tcp_bandwidth --ip-f
 | `custom_image_basic` | 先执行 `image_inventory`、`tool_inventory` 镜像门禁，再执行 `ubuntu_basic`。 |
 | `custom_image_extended` | 先执行 `image_inventory`、`tool_inventory` 镜像门禁，再执行 `ubuntu_extended`。 |
 
-`basic` 和 `extended` 仍分别是 `ubuntu_basic`、`ubuntu_extended` 的别名。旧的 `standard` 只作为兼容别名保留。A10 使用对应的 `a10_*` 级别，不包含 RDMA 和多机检查。详见[级别说明](docs/levels_CN.md)。
+`basic` 和 `extended` 仍分别是 `ubuntu_basic`、`ubuntu_extended` 的别名。A10 使用对应的 `a10_*` 级别，不包含 RDMA 和多机检查。详见[级别说明](docs/levels_CN.md)。
 
 ## 测试目录
 

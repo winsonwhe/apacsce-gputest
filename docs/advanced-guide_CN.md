@@ -252,7 +252,7 @@ OCI shape 名称不会决定网络模式。自动模式根据目标主机 IMDS �
 
 ### 可选网络和存储验收检查
 
-以下可选检查可独立用于 Standard 和 Extended 验收。各项在启用自己的配置并提供所需路径或接口之前均处于禁用状态，也可通过 `--tests` 选择。工具路径在 `config/tools/<toolset>.yaml` 的 `tools` 下配置；`ethtool`、`lldpcli`、Linux `ping`、`iperf3`、`findmnt`、`lfs`、`fio` 和 OCI CLI 仅为使用它们的检查所需。先用 `--dry-run` 预览所有主机的命令。性能阈值取决于部署环境；未配置阈值时报告 WARN。
+以下可选检查可独立用于 Extended 验收。各项在启用自己的配置并提供所需路径或接口之前均处于禁用状态，也可通过 `--tests` 选择。工具路径在 `config/tools/<toolset>.yaml` 的 `tools` 下配置；`ethtool`、`lldpcli`、Linux `ping`、`iperf3`、`findmnt`、`lfs`、`fio` 和 OCI CLI 仅为使用它们的检查所需。先用 `--dry-run` 预览所有主机的命令。性能阈值取决于部署环境；未配置阈值时报告 WARN。
 
 - `nic_inventory` 使用 `ethtool` 检查各配置网卡的载波和协商速率，并可选比较 LLDP 机箱和端口标识。LLDP 需要交换机通告和主机代理；缺少对端时 WARN。各主机上的接口必须能被 `ethtool` 看到，虚拟功能可能不提供物理链路速率。LLDP 和连通性可以发现部分接线错误，但不能证明所有接线正确；需验证部署的 `lldpcli` 字段和预期交换机端口清单。
 - `network_ping` 检查明确配置的 IPv4/IPv6 源和目标路径，可选源 VRF。每条路径的 `node` 指向 `--nodes` 中的名称，省略时本地执行。仅列出当前部署中预期可通信的路径。`sample_count: 0` 检查全部路径；正数使用 `seed` 对每台源主机进行可复现采样。丢包超过 `max_loss_pct` 时失败。需允许 ICMP、路由、地址和 VRF 访问；同机 ping 可能不经过网卡或交换机。

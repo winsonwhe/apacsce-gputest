@@ -26,7 +26,7 @@ python3 -m gputest.cli run --sku a10 --level ubuntu_basic --mock
 # Preview the extended matrix without executing workloads or SSH
 python3 -m gputest.cli run --sku gb300 --level ubuntu_extended --dry-run
 
-# Validate standard ubuntu image
+# Validate standard Ubuntu image
 python3 -m gputest.cli run --sku gb300 --level ubuntu_extended --nodes host1,host2
 
 # Validate a customer image

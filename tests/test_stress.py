@@ -161,7 +161,7 @@ def test_nvbandwidth_waived_p2p_is_skipped(ctx, monkeypatch):
         'device_to_device_bidirectional_memcpy_read_ce_waived_reason']
 
 
-@pytest.mark.parametrize(('level', 'diag_level'), [('basic', 1), ('standard', 2), ('extended', 3)])
+@pytest.mark.parametrize(('level', 'diag_level'), [('basic', 1), ('extended', 3)])
 def test_dcgm_level(ctx, monkeypatch, level, diag_level):
     ctx.config['_level'] = level
     seen = []

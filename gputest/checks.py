@@ -257,15 +257,16 @@ def memory_inventory(ctx: RunContext) -> Result:
 @check('bom_nic_inventory', category='onboarding')
 def bom_nic_inventory(ctx: RunContext) -> Result:
     """Validate configured RDMA, host, and Smart NIC BOM entries."""
-    if skipped := _bom_skip(ctx, 'bom_nic_inventory'):
-        return skipped
     bom, raw = _bom_config(ctx), []
     rr = _bom_run(ctx, 'lspci', ['-D'], f"lspci_{bom.get('fixture_prefix', ctx.sku)}.txt", raw)
     if rr.skipped:
         return Result('bom_nic_inventory', 'SKIP', 'dry-run', _raw=''.join(raw))
     devices = parsers.parse_pci_devices(rr.stdout) if rr.returncode == 0 else []
     if not devices:
-        return Result('bom_nic_inventory', 'WARN', 'PCI inventory unavailable', _raw=''.join(raw))
+        return Result('bom_nic_inventory', 'WARN',
+                      'PCI inventory unavailable' if bom.get('enabled')
+                      else 'PCI inventory unavailable; BOM expectations are not configured',
+                      _raw=''.join(raw))
     issues, metrics = [], {'pci_device_count': len(devices)}
     for key, label in (('rdma_nic', 'CX8 RDMA NIC'), ('host_nic', 'CX7 host NIC'), ('smart_nic', 'BlueField-3 Smart NIC')):
         pattern, expected = bom.get(f'{key}_pattern'), bom.get(f'{key}_count')
@@ -279,14 +280,16 @@ def bom_nic_inventory(ctx: RunContext) -> Result:
             metrics[f'{key}_speed_matches'] = matches
             if matches != count:
                 issues.append(f'{label}: expected {speed} Gb/s on {count} device(s), found {matches}')
+    if not bom.get('enabled'):
+        return Result('bom_nic_inventory', 'WARN',
+                      'NIC inventory collected; BOM expectations are not configured',
+                      metrics, _raw=''.join(raw))
     return Result('bom_nic_inventory', 'FAIL' if issues else 'PASS', '; '.join(issues) or 'NIC inventory matches configured BOM', metrics, _raw=''.join(raw))
 
 
 @check('local_nvme', category='onboarding')
 def local_nvme(ctx: RunContext) -> Result:
     """Validate local NVMe visibility, size, model fields, and SMART error counters."""
-    if skipped := _bom_skip(ctx, 'local_nvme'):
-        return skipped
     bom, raw = _bom_config(ctx), []
     prefix = bom.get('fixture_prefix', ctx.sku)
     lsblk = _bom_run(ctx, 'lsblk', ['-d', '-o', 'NAME,MODEL,SIZE,ROTA,TYPE'], f'lsblk_{prefix}.txt', raw)
@@ -337,6 +340,8 @@ def local_nvme(ctx: RunContext) -> Result:
         issues.append('NVMe SMART errors: ' + ', '.join(smart_errors))
     elif rows and not smart_counters_seen:
         warnings.append('NVMe SMART error counters unavailable')
+    if not bom.get('enabled'):
+        warnings.append('NVMe inventory collected; BOM expectations are not configured')
     status = 'FAIL' if issues else ('WARN' if warnings else 'PASS')
     return Result('local_nvme', status, '; '.join(issues + warnings) or 'Local NVMe inventory and health checks passed', metrics, _raw=''.join(raw))
 
@@ -359,6 +364,8 @@ def rack_capacity(ctx: RunContext) -> Result:
 @check('bom_inventory', category='onboarding')
 def bom_inventory(ctx: RunContext) -> Result:
     """Compatibility aggregate for the split BOM inventory checks."""
+    if skipped := _bom_skip(ctx, 'bom_inventory'):
+        return skipped
     results = [cpu_inventory(ctx), memory_inventory(ctx), bom_nic_inventory(ctx), local_nvme(ctx), rack_capacity(ctx)]
     statuses = [r.status for r in results]
     status = 'FAIL' if 'FAIL' in statuses else ('WARN' if 'WARN' in statuses else ('SKIP' if all(s == 'SKIP' for s in statuses) else 'PASS'))

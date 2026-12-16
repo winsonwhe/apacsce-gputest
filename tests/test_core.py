@@ -532,8 +532,13 @@ class TestConfig:
     def test_a10_levels(self):
         cfg = load_config(CONFIG_PATH)
         assert "a10_basic" in cfg["levels"]
-        assert "a10_standard" in cfg["levels"]
         assert "a10_extended" in cfg["levels"]
+
+    def test_all_basic_and_extended_levels_include_inventory_checks(self):
+        cfg = load_config(CONFIG_PATH)
+        for name, checks in cfg["levels"].items():
+            if name.endswith(("_basic", "_extended")) or name in {"basic", "extended"}:
+                assert {"bom_nic_inventory", "local_nvme"} <= set(checks), name
 
     def test_a10_nvbandwidth_config(self):
         cfg = load_config(CONFIG_PATH)
