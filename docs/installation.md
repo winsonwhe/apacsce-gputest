@@ -18,6 +18,26 @@ python3 -m pytest -q
 - `--gpu-tools`: build configured GPU tools under `/opt`.
 - `--ssh`: configure shared-key SSH and collect `all_gpu_nodes.txt`.
 - `--control-plane`: treat the current host as a GPU-less jump host; skip local GPU-tool builds while retaining remote installation on hosts in `all_gpu_nodes.txt`.
+
+For IPv6-only GPU nodes whose Git client does not select a usable GitHub
+address automatically, set `GIT_IPV6=1`. The installer resolves a GitHub AAAA
+record and passes it to Git/libcurl while retaining `github.com` for TLS/SNI:
+
+```bash
+GIT_IPV6=1 ./install.sh --control-plane --gpu-tools
+```
+
+The setting is forwarded to remote GPU-tool workers. If the node has IPv6
+connectivity but its DNS resolver cannot return AAAA records, provide an
+address observed with `curl --resolve`, for example:
+
+```bash
+GIT_IPV6=1 \
+GIT_IPV6_ADDRESS=2606:50c0:8000::154 \
+./install.sh --control-plane --gpu-tools
+```
+
+This requires a working IPv6 route to TCP port 443; test with `curl -6` first.
 - `--all`: run every module (the default with no arguments).
 
 From a jump host without CUDA or a GPU, use:
