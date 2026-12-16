@@ -25,8 +25,6 @@ Install and configure gputest. With no options, all modules run in order.
 Modules:
   -d, --system-deps   Install OS packages required by Python and GPU builds.
   -g, --gpu-tools     Build GPU tools under /opt, include gpu-burn, cuda-stream, nvbandwidth and gpu-fryer;
-                      Set GIT_IPV6=1 when GitHub must be reached over IPv6;
-                      set GIT_IPV6_ADDRESS when the node cannot resolve AAAA.
   -p, --python        Create/update .venv, install Python dependencies, pytest and Ruff, then run checks.
   -s, --ssh           Collect the SSH key and all_gpu_nodes.txt, then run setup-ssh.
   --control-plane     Skip local GPU builds; deploy selected modules to GPU nodes.
@@ -261,27 +259,7 @@ install_gpu_tools() {
       echo "[ERROR] ${source_dir} exists but is not a Git checkout; remove it or choose another path." >&2
       exit 1
     fi
-    local -a git_clone=(git clone --depth 1)
-    if [[ "${GIT_IPV6:-0}" == "1" && "${repository}" == https://github.com/* ]]; then
-      if ! command -v getent >/dev/null 2>&1; then
-        echo "[ERROR] GIT_IPV6=1 requires getent to resolve GitHub's IPv6 address." >&2
-        return 1
-      fi
-      local github_ipv6
-      github_ipv6="${GIT_IPV6_ADDRESS:-}"
-      if [[ -z "${github_ipv6}" ]]; then
-        github_ipv6="$(getent ahostsv6 github.com | awk '$1 ~ /:/ {print $1; exit}')"
-      fi
-      if [[ -z "${github_ipv6}" ]]; then
-        echo "[ERROR] GIT_IPV6=1 but no IPv6 address was returned for github.com." >&2
-        return 1
-      fi
-      # Keep github.com in the URL for TLS/SNI while pinning the connection
-      # to the selected AAAA address.
-      git_clone=(git -c "http.curloptResolve=github.com:443:${github_ipv6}" clone --depth 1)
-      echo "[INFO] Cloning ${repository} over IPv6 (${github_ipv6})."
-    fi
-    sudo "${git_clone[@]}" "${repository}" "${source_dir}"
+    sudo git clone --depth 1 "${repository}" "${source_dir}"
   fi
   case "${build_type}" in
     make)
@@ -476,7 +454,7 @@ if (( DO_GPU_TOOLS )) && [[ "${GPUTEST_GPU_TOOLS_WORKER:-0}" != "1" ]]; then
         target="ubuntu@${entry}"
       fi
       echo "[INFO] Building GPU tools on ${target}"
-      ssh -o BatchMode=yes "${target}" "GPUTEST_GPU_TOOLS_WORKER=1 GIT_IPV6=${GIT_IPV6:-0} GIT_IPV6_ADDRESS=${GIT_IPV6_ADDRESS:-} bash -s" < "${BASH_SOURCE[0]}"
+      ssh -o BatchMode=yes "${target}" 'GPUTEST_GPU_TOOLS_WORKER=1 bash -s' < "${BASH_SOURCE[0]}"
     done
   done < "${HOST_FILE}"
 fi
