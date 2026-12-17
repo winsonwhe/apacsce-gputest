@@ -1,6 +1,7 @@
 skus:
   a10:
     disabled_checks:
+    - network_mode
     - rdma_iface
     - rdma_link
     - gpudirect_rdma
@@ -37,3 +38,10 @@ skus:
       - name: bare_metal
         count: 3
         capacity_total_tb: 7.1
+
+network:
+  mode: single_plane
+  fallback_mode: single_plane
+  single_plane:
+    a10:
+      expected_active_hcas: 0
