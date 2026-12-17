@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from threading import Event
-from typing import Any
+from typing import Any, Callable
 
 import yaml
 
@@ -119,6 +119,10 @@ class RunContext:
     target_node: str | None = None
     results_dir: Path = field(default_factory=lambda: Path("results/current"))
     progress_file: Path | None = None
+    # Optional live progress sink used by the CLI.  Child per-host contexts
+    # deliberately leave this unset so parallel host work does not interleave
+    # duplicate progress lines.
+    progress_callback: Callable[[dict[str, Any]], None] | None = None
 
     def ssh_target(self, node: str | None) -> str | None:
         user = self.ssh_users.get(node)
@@ -427,6 +431,12 @@ def run_checks(
         temporary = ctx.progress_file.with_suffix('.tmp')
         temporary.write_text(json.dumps(payload, indent=2) + '\n')
         temporary.replace(ctx.progress_file)
+        if ctx.progress_callback:
+            try:
+                ctx.progress_callback(payload)
+            except Exception:
+                # Progress reporting must never change test execution.
+                pass
 
     write_progress()
 
@@ -482,7 +492,8 @@ def run_checks(
                 def run_host(item, check_name=name):
                     index, node = item
                     child = replace(ctx, nodes=[], target_node=node, baseline=None,
-                                    results_dir=ctx.results_dir / f'host-{index}', progress_file=None)
+                                    results_dir=ctx.results_dir / f'host-{index}', progress_file=None,
+                                    progress_callback=None)
                     return run_checks([check_name], child)[0]
 
                 if ctx.dry_run:

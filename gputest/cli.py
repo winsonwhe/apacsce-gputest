@@ -163,6 +163,22 @@ def cmd_run(args, config: dict) -> None:
 
     nodes, users = _node_selection(args)
 
+    def show_progress(payload: dict) -> None:
+        """Print a compact live update while checks execute."""
+        total = payload.get('total', len(checks))
+        completed = payload.get('completed', 0)
+        current = payload.get('current')
+        if current and completed < total:
+            print(f"[progress] {completed}/{total}  running: {current}", flush=True)
+            return
+        if payload.get('checks'):
+            latest = payload['checks'][-1]
+            duration = latest.get('duration_s', 0.0)
+            print(f"[progress] {completed}/{total}  {latest['name']}: "
+                  f"{latest['status']} ({duration:.1f}s)", flush=True)
+        else:
+            print(f"[progress] 0/{total}  starting", flush=True)
+
     ctx = RunContext(
         config=config,
         sku=args.sku,
@@ -176,9 +192,11 @@ def cmd_run(args, config: dict) -> None:
         node_count=getattr(args, "node_count", None),
         results_dir=results_dir,
         progress_file=results_dir / "progress.json",
+        progress_callback=show_progress,
     )
 
     detection_error = None
+    print(f"[progress] preparing 0/{len(checks)} checks; detecting network mode...", flush=True)
     try:
         ctx.network_mode = _detect_network_mode(config, ctx)
     except (ValueError, AttributeError, TypeError) as exc:

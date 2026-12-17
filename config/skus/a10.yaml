@@ -30,7 +30,10 @@ skus:
       cpu_sockets: 1
       cpu_cores_total: 60
       memory_bytes: 507062624256
-      host_nic_count: 1
-      host_nic_pattern: 'Virtio network device'
-      storage_count: 1
-      storage_capacity_gb: 100
+      storage_profiles:
+      - name: virtual_machine
+        count: 1
+        capacity_total_gb: 100
+      - name: bare_metal
+        count: 3
+        capacity_total_tb: 7.1

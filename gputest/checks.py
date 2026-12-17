@@ -352,7 +352,25 @@ def local_storage(ctx: RunContext) -> Result:
         warnings.append('no local block disks found' if lsblk.returncode == 0 else 'lsblk disk query failed')
     if nvme.returncode != 0:
         warnings.append('nvme list command failed; NVMe SMART checks unavailable')
-    if expected_count and len(disks) != expected_count:
+    profiles = bom.get('storage_profiles', [])
+    matched_profile = None
+    if profiles and disks and capacities_gb:
+        for profile in profiles:
+            count_ok = profile.get('count') in (None, len(disks))
+            total_gb = metrics['disk_capacity_total_gb']
+            if profile.get('capacity_total_gb') is not None:
+                capacity_ok = abs(total_gb - float(profile['capacity_total_gb'])) <= 25
+            elif profile.get('capacity_total_tb') is not None:
+                capacity_ok = abs(total_gb - float(profile['capacity_total_tb']) * 1024) <= 0.2 * 1024
+            else:
+                capacity_ok = True
+            if count_ok and capacity_ok:
+                matched_profile = profile
+                break
+        metrics['storage_profile'] = matched_profile.get('name') if matched_profile else None
+        if matched_profile is None:
+            issues.append(f'local storage does not match configured profiles; found {len(disks)} disks, {total_gb:g} GB total')
+    elif expected_count and len(disks) != expected_count:
         issues.append(f'local disks: expected {expected_count}, found {len(disks)}')
     if (expected_capacity_tb or expected_capacity_gb) and capacities_gb:
         expected_gb = (float(expected_capacity_gb) if expected_capacity_gb is not None
@@ -372,7 +390,7 @@ def local_storage(ctx: RunContext) -> Result:
         issues.append('NVMe SMART errors: ' + ', '.join(smart_errors))
     elif nvme_rows and not smart_counters_seen:
         warnings.append('NVMe SMART error counters unavailable')
-    if not bom.get('enabled') and not (expected_count or expected_capacity_tb or expected_capacity_gb):
+    if not bom.get('enabled') and not (expected_count or expected_capacity_tb or expected_capacity_gb or profiles):
         warnings.append('local storage collected; BOM expectations are not configured')
     status = 'FAIL' if issues else ('WARN' if warnings else 'PASS')
     total_tb = (metrics['disk_capacity_total_gb'] or 0) / 1024

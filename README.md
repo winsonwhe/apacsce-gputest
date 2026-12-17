@@ -90,8 +90,9 @@ aggregate for the split checks.
 The configurable fields are `rack_max_hosts`, `cpu_sockets`, `cpu_cores_total`,
 `memory_bytes`, `<role>_count`, `<role>_pattern`, `<role>_speed_gbps` for
 `rdma_nic`, `host_nic` and `smart_nic`, plus `storage_count` and
-`storage_capacity_tb` (with `nvme_count` and `nvme_capacity_tb` retained as
-legacy aliases). `fixture_prefix` selects mock files such as
+`storage_capacity_tb`, or alternative `storage_profiles` with per-profile
+disk counts and total capacities (with `nvme_count` and `nvme_capacity_tb`
+retained as legacy aliases). `fixture_prefix` selects mock files such as
 `fixtures/lscpu_<prefix>.txt`.
 
 

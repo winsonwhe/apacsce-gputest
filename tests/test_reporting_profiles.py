@@ -170,6 +170,18 @@ def test_cli_default_level_for_burn_selection(tmp_path, capsys, selection, level
     assert ctx.config['_level'] == expected
 
 
+def test_run_checks_emits_progress_events(tmp_path):
+    config = load_config(ROOT / 'config')
+    events = []
+    ctx = RunContext(config, 'a10', [], mock=True, network_mode='single_plane',
+                     results_dir=tmp_path, progress_file=tmp_path / 'progress.json',
+                     progress_callback=events.append)
+    run_checks(['nvidia_smi'], ctx)
+    assert [event['completed'] for event in events] == [0, 0, 1]
+    assert events[1]['current'] == 'nvidia_smi'
+    assert events[-1]['checks'][0]['name'] == 'nvidia_smi'
+
+
 def test_cli_displays_relative_report_paths(tmp_path, monkeypatch, capsys):
     ctx = context(tmp_path)
     output = tmp_path / 'run-example'
