@@ -50,7 +50,7 @@ Configure `ipv4` or `ipv6` DNS names and OCI endpoints, and enable and configure
 
 | Level | Purpose |
 |---|---|
-| `ubuntu_basic` | Handover-manual onboarding checks covering topology, GPU, NUMA, RDMA, NCCL, local NVMe, bandwidth, stress and DCGM. |
+| `ubuntu_basic` | Handover-manual onboarding checks covering topology, GPU, NUMA, RDMA, NCCL, local storage, bandwidth, stress and DCGM. |
 | `ubuntu_extended` | `ubuntu_basic` plus project-specific BOM, service, kernel, PCIe, NVLink, clock, SSH, RDMA read/send, burn, network diagnostics and IPv6 validation. |
 | `custom_image_basic` | `image_inventory` and `tool_inventory` gates followed by `ubuntu_basic`. |
 | `custom_image_extended` | `image_inventory` and `tool_inventory` gates followed by `ubuntu_extended`. |
@@ -69,7 +69,7 @@ The controller and UI expose the same registry. The UI **Test catalog** groups c
 | NCCL | `nccl_single_allreduce`, `nccl_single_alltoall`, `nccl_multi_allreduce(v4 or v6)`, `nccl_multi_alltoall(v4 or v6)` |
 | Network | `network_config(v4 or v6)`, `network_dns(v4 or v6)`, `network_oci(v4 or v6)`, `network_ping(v4 or v6)`, `tcp_bandwidth(v4 or v6)` |
 | GPU and memory | `gpu_fryer`, `nvbandwidth`, `babelstream`, `dcgmi`, `gpu_burn` |
-| Hardware inventory | `cpu_inventory`, `memory_inventory`, `bom_nic_inventory`, `local_nvme`, `rack_capacity` |
+| Hardware inventory | `cpu_inventory`, `memory_inventory`, `bom_nic_inventory`, `local_storage`, `rack_capacity` |
 | Additional health | `kernel_xid`, `ecc_remap`, `pcie_link`, `nvlink`, `clocks_throttle` |
 | Network health | `nic_inventory`, `mis_cabling`, `link_flapping` |
 | Image gate | `image_inventory`, `tool_inventory` |
@@ -78,9 +78,10 @@ The controller and UI expose the same registry. The UI **Test catalog** groups c
 Storage, Lustre, object storage and other site-specific checks are opt-in. See the [full catalog](docs/test-catalog.md).
 
 The hardware inventory checks are SKU-configurable. Set
-`skus.<sku>.bom.enabled: true` and add the expected CPU, memory, NIC and NVMe
-fields in `config/skus/<sku>.yaml`; each check is SKIP until a SKU BOM is
-enabled. `local_nvme` also checks `lsblk` device fields and NVMe SMART counters
+`skus.<sku>.bom.enabled: true` and add the expected CPU, memory, NIC and storage
+fields in `config/skus/<sku>.yaml` to enable BOM comparisons. `local_storage`
+always inventories physical disks through `lsblk`, including NVMe, SATA and SCSI
+devices, and checks NVMe SMART counters
 for critical warnings, media errors and error-log entries. The GB300 file
 contains a sample BOM and mock fixture prefix that can be replaced with the
 deployed hardware values. `bom_inventory` remains only as a compatibility
@@ -88,8 +89,9 @@ aggregate for the split checks.
 
 The configurable fields are `rack_max_hosts`, `cpu_sockets`, `cpu_cores_total`,
 `memory_bytes`, `<role>_count`, `<role>_pattern`, `<role>_speed_gbps` for
-`rdma_nic`, `host_nic` and `smart_nic`, plus `nvme_count` and
-`nvme_capacity_tb`. `fixture_prefix` selects mock files such as
+`rdma_nic`, `host_nic` and `smart_nic`, plus `storage_count` and
+`storage_capacity_tb` (with `nvme_count` and `nvme_capacity_tb` retained as
+legacy aliases). `fixture_prefix` selects mock files such as
 `fixtures/lscpu_<prefix>.txt`.
 
 

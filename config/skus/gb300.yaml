@@ -43,3 +43,5 @@ skus:
       smart_nic_speed_gbps: 200
       nvme_count: 4
       nvme_capacity_tb: 7.68
+      storage_count: 4
+      storage_capacity_tb: 7.68

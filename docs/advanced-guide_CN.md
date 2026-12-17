@@ -208,7 +208,7 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 |---|---|---|---|
 | diagnostics | `storage` | 文件系统容量、条带配置和可选只读 I/O；`df`、`xfs_info`、`lfs`、`fio` | 配置前禁用 |
 | diagnostics | `lustre_client` | Lustre 挂载、容量和条带配置；`findmnt`、`lfs` | 需启用并配置已挂载路径 |
-| diagnostics | `filesystem_perf` | 本地 NVMe、共享文件系统或 Lustre 的吞吐和 IOPS；`fio` | 需配置任务、路径和负载；写入需要空闲空间 |
+| diagnostics | `filesystem_perf` | 本地存储、共享文件系统或 Lustre 的吞吐和 IOPS；`fio` | 需配置任务、路径和负载；写入需要空闲空间 |
 | diagnostics | `object_storage` | OCI Object Storage 下载吞吐；`oci os object get` | 需配置存储桶、已有对象、临时目录和读取权限 |
 | diagnostics | `object_upload` | OCI Object Storage 上传吞吐和临时对象清理；`oci os object put`、`delete` | 需配置源文件、存储桶、专用前缀、创建/删除权限及受支持的 OCI CLI |
 
@@ -228,7 +228,7 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 
 | 级别 | 用途 |
 |---|---|
-| `ubuntu_basic` | 与交付手册对齐的 onboarding 检查，包括拓扑、GPU、NUMA、RDMA、NCCL、本地 NVMe、带宽、压力和 DCGM。 |
+| `ubuntu_basic` | 与交付手册对齐的 onboarding 检查，包括拓扑、GPU、NUMA、RDMA、NCCL、本地存储、带宽、压力和 DCGM。 |
 | `ubuntu_extended` | 手册对齐的 onboarding 加上项目专用 BOM、服务、内核、PCIe、NVLink、时钟、SSH、RDMA、网络和 IPv6 诊断。 |
 | `custom_image_basic` | 镜像/工具门禁后执行 `ubuntu_basic`。 |
 | `custom_image_extended` | 镜像/工具门禁后执行 `ubuntu_extended`。 |
@@ -258,7 +258,7 @@ OCI shape 名称不会决定网络模式。自动模式根据目标主机 IMDS �
 - `network_ping` 检查明确配置的 IPv4/IPv6 源和目标路径，可选源 VRF。每条路径的 `node` 指向 `--nodes` 中的名称，省略时本地执行。仅列出当前部署中预期可通信的路径。`sample_count: 0` 检查全部路径；正数使用 `seed` 对每台源主机进行可复现采样。丢包超过 `max_loss_pct` 时失败。需允许 ICMP、路由、地址和 VRF 访问；同机 ping 可能不经过网卡或交换机。
 - `tcp_bandwidth` 使用 `iperf3` 从配置的源地址测量 TCP 吞吐，可选 VRF。需在每个目标单独启动服务端、开放端口并确保足够的 CPU 和带宽。`reverse: true` 测量反向；`node` 规则与 ping 相同。此检查测试 TCP/IP；RDMA verbs 由 `rdma_perf` 等检查在前两台主机上单独测试。
 - `lustre_client` 验证路径位于 Lustre 文件系统并运行 `lfs df` 和 `lfs getstripe`；需在各主机安装客户端并挂载。实际 I/O 测量使用 `filesystem_perf`。
-- `filesystem_perf` 对本地 NVMe、共享文件系统或 Lustre 运行配置的 `fio` 顺序或随机读写任务。需独立验证挂载点和底层设备。读取需要已有测试文件并使用只读模式；写入在专用目录创建唯一文件并请求 fio 删除，需预留空间，并在超时、中断或失败后检查残留。各主机并行执行，结果按主机报告，并非同步聚合基准。工作负载、块大小、队列深度、文件大小和阈值应匹配验收计划，并考虑缓存、条带和共享负载。
+- `filesystem_perf` 对本地存储、共享文件系统或 Lustre 运行配置的 `fio` 顺序或随机读写任务。需独立验证挂载点和底层设备。读取需要已有测试文件并使用只读模式；写入在专用目录创建唯一文件并请求 fio 删除，需预留空间，并在超时、中断或失败后检查残留。各主机并行执行，结果按主机报告，并非同步聚合基准。工作负载、块大小、队列深度、文件大小和阈值应匹配验收计划，并考虑缓存、条带和共享负载。
 - `object_storage` 将已有对象下载到临时目录中的唯一文件，测量包含 CLI 启动的端到端吞吐后删除文件。`object_upload` 通过条件创建将已有源文件上传到专用前缀下的唯一对象，测量吞吐后删除该对象。各主机需配置 OCI CLI 身份认证、区域/配置文件和存储桶权限；上传需要创建和删除权限，下载需要读取权限和临时空间。请求和存储可能产生费用；超时、中断或清理失败可能留下文件或对象，应检查记录的路径或名称并清理。TODO(verify)：使用实际 OCI CLI 验证条件上传选项和分段上传行为。这些检查不测试元数据请求速率。
 
 配置 `config/` 相应文件后，可预览：

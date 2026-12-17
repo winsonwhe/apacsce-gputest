@@ -2,7 +2,7 @@ level_settings:
   basic:
     burn_duration_s: 120
     gpu_fryer_duration_s: 60
-    description: 'Manual-aligned onboarding: topology, GPU, NUMA, RDMA, NCCL, local NVMe,
+    description: 'Manual-aligned onboarding: topology, GPU, NUMA, RDMA, NCCL, local storage,
       bandwidth, stress and DCGM.'
   extended:
     burn_duration_s: 120
@@ -540,7 +540,7 @@ levels:
   - rdma_link
   - gpu_topology
   - imex
-  - local_nvme
+  - local_storage
   - bom_nic_inventory
   - rdma_bw
   - gpudirect_rdma
@@ -564,7 +564,7 @@ levels:
   - rdma_link
   - gpu_topology
   - imex
-  - local_nvme
+  - local_storage
   - bom_nic_inventory
   - rdma_bw
   - gpudirect_rdma
@@ -612,7 +612,7 @@ levels:
   - rdma_link
   - gpu_topology
   - imex
-  - local_nvme
+  - local_storage
   - bom_nic_inventory
   - rdma_bw
   - gpudirect_rdma
@@ -638,7 +638,7 @@ levels:
   - rdma_link
   - gpu_topology
   - imex
-  - local_nvme
+  - local_storage
   - rdma_bw
   - gpudirect_rdma
   - gdr_perf
@@ -685,7 +685,7 @@ levels:
   - numa_affinity
   - gpu_topology
   - bom_nic_inventory
-  - local_nvme
+  - local_storage
   - fabricmanager
   - nccl_single_allreduce
   - nccl_single_alltoall
@@ -707,7 +707,7 @@ levels:
   - numa_affinity
   - gpu_topology
   - bom_nic_inventory
-  - local_nvme
+  - local_storage
   - fabricmanager
   - nccl_single_allreduce
   - nccl_single_alltoall
@@ -733,7 +733,7 @@ levels:
   - numa_affinity
   - gpu_topology
   - bom_nic_inventory
-  - local_nvme
+  - local_storage
   - fabricmanager
   - nccl_single_allreduce
   - nccl_single_alltoall
@@ -757,7 +757,7 @@ levels:
   - numa_affinity
   - gpu_topology
   - bom_nic_inventory
-  - local_nvme
+  - local_storage
   - fabricmanager
   - nccl_single_allreduce
   - nccl_single_alltoall

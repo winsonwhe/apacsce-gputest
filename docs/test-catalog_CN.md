@@ -15,7 +15,7 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 | onboarding | `cpu_inventory` | 按 SKU 配置校验 CPU 插槽和逻辑 CPU 数量；命令：`lscpu` | 设置 `bom.enabled: true` 后启用 |
 | onboarding | `memory_inventory` | 按 SKU 配置校验系统内存；命令：`free -b` | 设置 `bom.enabled: true` 后启用 |
 | onboarding | `bom_nic_inventory` | 按 SKU 配置校验 RDMA、主机和 Smart NIC 的数量及速率；命令：`lspci -D` | 设置 `bom.enabled: true` 后启用 |
-| onboarding | `local_nvme` | 校验本地 NVMe 设备、容量、磁盘类型及 SMART 媒体/控制器错误；命令：`lsblk`、`nvme list`、`nvme smart-log` | 设置 `bom.enabled: true` 后启用 |
+| onboarding | `local_storage` | 校验 NVMe、SATA 和 SCSI 本地磁盘的设备、容量和类型；可用时检查 NVMe SMART 媒体/控制器错误；命令：`lsblk`、`nvme list`、`nvme smart-log` | 所有 SKU；BOM 字段用于可选的数量和容量比对 |
 | onboarding | `rack_capacity` | 校验单个机架的主机数量上限 | 配置 `bom.rack_max_hosts` 后启用 |
 | onboarding | `oca_version` | Oracle Cloud Agent 软件包版本；检查 `/etc/os-release` 和软件包管理器 | 全部；未发现或无法比较的版本为 WARN |
 | onboarding | `numa_topology` | CPU 和内存 NUMA 拓扑；`numactl --hardware` | 全部 |
@@ -62,7 +62,7 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 |---|---|---|---|
 | diagnostics | `storage` | 文件系统容量、条带配置和可选只读 I/O；`df`、`xfs_info`、`lfs`、`fio` | 配置前禁用 |
 | diagnostics | `lustre_client` | Lustre 挂载、容量和条带配置；`findmnt`、`lfs` | 需启用并配置已挂载路径 |
-| diagnostics | `filesystem_perf` | 本地 NVMe、共享文件系统或 Lustre 的吞吐和 IOPS；`fio` | 需配置任务、路径和负载；写入需要空闲空间 |
+| diagnostics | `filesystem_perf` | 本地存储、共享文件系统或 Lustre 的吞吐和 IOPS；`fio` | 需配置任务、路径和负载；写入需要空闲空间 |
 | diagnostics | `object_storage` | OCI Object Storage 下载吞吐；`oci os object get` | 需配置存储桶、已有对象、临时目录和读取权限 |
 | diagnostics | `object_upload` | OCI Object Storage 上传吞吐和临时对象清理；`oci os object put`、`delete` | 需配置源文件、存储桶、专用前缀、创建/删除权限及受支持的 OCI CLI |
 

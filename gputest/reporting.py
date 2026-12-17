@@ -223,7 +223,7 @@ def collect_environment(ctx, results):
         'memory': ([tools['free'], '-b'], 'free_gb300.txt'),
     }
     inventory_checks = ('nvidia_smi', 'software_versions', 'numa_topology', 'cpu_inventory',
-                        'memory_inventory', 'bom_nic_inventory', 'local_nvme', 'rdma_iface',
+                        'memory_inventory', 'bom_nic_inventory', 'local_storage', 'rdma_iface',
                         'rdma_link', 'gpu_topology', 'network_mode')
     selected = {result.name: result for result in results if result.name in inventory_checks}
     nodes = {}

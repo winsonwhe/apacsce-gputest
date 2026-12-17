@@ -268,6 +268,15 @@ def bom_nic_inventory(ctx: RunContext) -> Result:
                       else 'PCI inventory unavailable; BOM expectations are not configured',
                       _raw=''.join(raw))
     issues, metrics = [], {'pci_device_count': len(devices)}
+    adapters = []
+    for line in devices:
+        if re.search(r'\b(?:Ethernet|Network) controller:', line, re.I):
+            address, _, description = line.partition(' ')
+            adapters.append({'address': address, 'description': description.strip()})
+    metrics['network_adapter_count'] = len(adapters)
+    metrics['network_adapters'] = adapters
+    if adapters:
+        metrics['network_adapter_models'] = sorted({item['description'] for item in adapters})
     link_rr = _bom_run(ctx, 'lspci', ['-D', '-vv'], f"lspci_vv_{bom.get('fixture_prefix', ctx.sku)}.txt", raw)
     links = parsers.parse_pci_link_capabilities(link_rr.stdout) if link_rr.returncode == 0 else []
     if links:
@@ -305,79 +314,85 @@ def bom_nic_inventory(ctx: RunContext) -> Result:
             metrics['rdma_nic_pcie_generation'] = rdma_generations[0]
     if not bom.get('enabled'):
         return Result('bom_nic_inventory', 'WARN',
-                      'NIC inventory collected; BOM expectations are not configured',
+                      ('NIC inventory collected; BOM expectations are not configured'
+                       if adapters else 'no Ethernet or Network controller entries found; BOM expectations are not configured'),
                       metrics, _raw=''.join(raw))
     return Result('bom_nic_inventory', 'FAIL' if issues else 'PASS', '; '.join(issues) or 'NIC inventory matches configured BOM', metrics, _raw=''.join(raw))
 
 
-@check('local_nvme', category='onboarding')
-def local_nvme(ctx: RunContext) -> Result:
-    """Validate local NVMe visibility, size, model fields, and SMART error counters."""
+@check('local_storage', category='onboarding')
+def local_storage(ctx: RunContext) -> Result:
+    """Inventory local physical disks, including NVMe and SATA/SCSI devices."""
     bom, raw = _bom_config(ctx), []
     prefix = bom.get('fixture_prefix', ctx.sku)
     lsblk = _bom_run(ctx, 'lsblk', ['-d', '-o', 'NAME,MODEL,SIZE,ROTA,TYPE'], f'lsblk_{prefix}.txt', raw)
     nvme = _bom_run(ctx, 'nvme', ['list'], f'nvme_{prefix}.txt', raw)
     if lsblk.skipped or nvme.skipped:
-        return Result('local_nvme', 'SKIP', 'dry-run', _raw=''.join(raw))
-    rows = parsers.parse_nvme_list(nvme.stdout) if nvme.returncode == 0 else []
-    block_rows = parsers.parse_lsblk_nvme(lsblk.stdout) if lsblk.returncode == 0 else []
-    issues, warnings, metrics = [], [], {'nvme_count': len(rows), 'lsblk_count': len(block_rows)}
-    expected_count, expected_capacity = bom.get('nvme_count'), bom.get('nvme_capacity_tb')
-    if not rows:
-        warnings.append('NVMe inventory unavailable')
-    elif expected_count and len(rows) != expected_count:
-        issues.append(f'NVMe drives: expected {expected_count}, found {len(rows)}')
-    capacities = []
-    for row in rows:
-        match = re.search(r'(\d+(?:\.\d+)?)\s*(?:TB|TiB)', row['raw'], re.I)
-        if match:
-            capacities.append(float(match[1]))
-    metrics['nvme_capacity_tb'] = capacities
-    if capacities:
-        per_disk = round(sum(capacities) / len(capacities), 2)
-        total_capacity = round(sum(capacities), 2)
-        metrics['nvme_capacity_per_disk_tb'] = per_disk
-        metrics['nvme_capacity_total_tb'] = total_capacity
-    if expected_capacity and rows and (not capacities or any(abs(v - expected_capacity) > 0.2 for v in capacities)):
-        issues.append(f'NVMe capacity: expected about {expected_capacity} TB per drive, found {capacities}')
-    if block_rows:
-        if expected_count and len(block_rows) != expected_count:
-            issues.append(f'lsblk NVMe devices: expected {expected_count}, found {len(block_rows)}')
-        incomplete = [r['device'] for r in block_rows if not r.get('model') or not r.get('size') or not r.get('type')]
-        if incomplete:
-            warnings.append(f'lsblk fields unavailable for: {incomplete}')
-        bad_types = [r['device'] for r in block_rows if r.get('type') and r['type'].lower() != 'disk']
-        if bad_types:
-            issues.append(f'NVMe devices are not disks: {bad_types}')
-    else:
-        warnings.append('lsblk NVMe inventory unavailable')
-    smart_errors = []
-    smart_counters_seen = False
-    for row in rows:
+        return Result('local_storage', 'SKIP', 'dry-run', _raw=''.join(raw))
+    disks = parsers.parse_lsblk_disks(lsblk.stdout) if lsblk.returncode == 0 else []
+    nvme_rows = parsers.parse_nvme_list(nvme.stdout) if nvme.returncode == 0 else []
+    nvme_disks = [disk for disk in disks if disk['device'].split('/')[-1].startswith('nvme')]
+    issues, warnings = [], []
+    metrics = {'disk_count': len(disks), 'lsblk_count': len(disks), 'nvme_count': len(nvme_disks),
+               'nvme_namespace_count': len(nvme_rows), 'disks': disks}
+    def size_gb(value):
+        match = re.fullmatch(r'(\d+(?:\.\d+)?)([TGMK])(?:i?B)?', value or '', re.I)
+        if not match:
+            return None
+        number, unit = float(match[1]), match[2].upper()
+        return number * {'T': 1024, 'G': 1, 'M': 1 / 1024, 'K': 1 / 1024**2}[unit]
+    capacities_gb = [size_gb(d['size']) for d in disks]
+    capacities_gb = [value for value in capacities_gb if value is not None]
+    metrics['disk_capacity_gb'] = capacities_gb
+    metrics['disk_capacity_total_gb'] = round(sum(capacities_gb), 2) if capacities_gb else None
+    expected_count = bom.get('storage_count', bom.get('nvme_count'))
+    expected_capacity_tb = bom.get('storage_capacity_tb', bom.get('nvme_capacity_tb'))
+    if not disks:
+        warnings.append('no local block disks found' if lsblk.returncode == 0 else 'lsblk disk query failed')
+    if nvme.returncode != 0:
+        warnings.append('nvme list command failed; NVMe SMART checks unavailable')
+    if expected_count and len(disks) != expected_count:
+        issues.append(f'local disks: expected {expected_count}, found {len(disks)}')
+    if expected_capacity_tb and capacities_gb:
+        expected_gb = float(expected_capacity_tb) * 1024
+        if any(abs(value - expected_gb) > 25 for value in capacities_gb):
+            issues.append(f'local disk capacity: expected about {expected_capacity_tb} TB per disk, found {capacities_gb} GB')
+    smart_errors, smart_counters_seen = [], False
+    for row in nvme_rows:
         smart = _bom_run(ctx, 'nvme', ['smart-log', row['device']], f'nvme_smart_{prefix}.txt', raw)
         parsed = parsers.parse_nvme_smart_log(smart.stdout) if smart.returncode == 0 else {}
         smart_counters_seen = smart_counters_seen or any(key in parsed for key in ('critical_warning', 'media_errors', 'num_err_log_entries'))
         for key in ('critical_warning', 'media_errors', 'num_err_log_entries'):
-            value = parsed.get(key)
-            if value is None:
-                continue
-            if value != 0:
-                smart_errors.append(f"{row['device']} {key}={value}")
+            if parsed.get(key) not in (None, 0):
+                smart_errors.append(f"{row['device']} {key}={parsed[key]}")
     if smart_errors:
         issues.append('NVMe SMART errors: ' + ', '.join(smart_errors))
-    elif rows and not smart_counters_seen:
+    elif nvme_rows and not smart_counters_seen:
         warnings.append('NVMe SMART error counters unavailable')
     if not bom.get('enabled'):
-        warnings.append('NVMe inventory collected; BOM expectations are not configured')
+        warnings.append('local storage collected; BOM expectations are not configured')
     status = 'FAIL' if issues else ('WARN' if warnings else 'PASS')
-    if capacities:
-        summary = (f'{len(rows)} NVMe disks, {per_disk:g} TB per disk, '
-                   f'{total_capacity:g} TB total')
+    total_tb = (metrics['disk_capacity_total_gb'] or 0) / 1024
+    total_text = f'{total_tb:g} TB' if total_tb >= 1 else f'{metrics["disk_capacity_total_gb"]:g} GB'
+    if capacities_gb and len(set(round(value, 1) for value in capacities_gb)) == 1:
+        per_disk = capacities_gb[0] / 1024 if capacities_gb[0] >= 1024 else capacities_gb[0]
+        unit = 'TB' if capacities_gb[0] >= 1024 else 'GB'
+        summary = f'{len(disks)} local disks, {per_disk:g} {unit} per disk, {total_text} total'
+    elif capacities_gb:
+        summary = f'{len(disks)} local disks, {total_text} total'
     else:
-        summary = f'{len(rows)} NVMe disks'
+        summary = f'{len(disks)} local disks'
     details = '; '.join(issues + warnings)
-    return Result('local_nvme', status, f'{summary}; {details}' if details else summary,
+    return Result('local_storage', status, f'{summary}; {details}' if details else summary,
                   metrics, _raw=''.join(raw))
+
+
+@check('local_nvme', category='onboarding')
+def local_nvme(ctx: RunContext) -> Result:
+    """Compatibility alias for local_storage."""
+    result = local_storage(ctx)
+    result.name = 'local_nvme'
+    return result
 
 
 @check('rack_capacity', category='onboarding')
@@ -400,7 +415,7 @@ def bom_inventory(ctx: RunContext) -> Result:
     """Compatibility aggregate for the split BOM inventory checks."""
     if skipped := _bom_skip(ctx, 'bom_inventory'):
         return skipped
-    results = [cpu_inventory(ctx), memory_inventory(ctx), bom_nic_inventory(ctx), local_nvme(ctx), rack_capacity(ctx)]
+    results = [cpu_inventory(ctx), memory_inventory(ctx), bom_nic_inventory(ctx), local_storage(ctx), rack_capacity(ctx)]
     statuses = [r.status for r in results]
     status = 'FAIL' if 'FAIL' in statuses else ('WARN' if 'WARN' in statuses else ('SKIP' if all(s == 'SKIP' for s in statuses) else 'PASS'))
     metrics = {'checks': [r.name for r in results], 'statuses': statuses}

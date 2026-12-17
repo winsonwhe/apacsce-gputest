@@ -100,7 +100,7 @@ function environmentSummary(data, escape) {
   const value = key => system[key]?.status === 'collected' ? system[key].value : null;
   const metrics = key => checks[key]?.metrics || {};
   const cpu = value('cpu') || {}, memory = value('memory') || {}, os = value('os') || {};
-  const gpu = metrics('nvidia_smi'), nic = metrics('bom_nic_inventory'), disk = metrics('local_nvme');
+  const gpu = metrics('nvidia_smi'), nic = metrics('bom_nic_inventory'), disk = metrics('local_storage');
   const versions = metrics('software_versions').versions || {};
   const unique = values => [...new Set((values || []).filter(v => v !== null && v !== undefined && v !== ''))].join(', ');
   const versionOutput = name => Object.entries(versions).find(([key]) => key.split('/').pop() === name)?.[1];
@@ -117,13 +117,13 @@ function environmentSummary(data, escape) {
   const rdmaNic = nic.rdma_nic_count != null ? `${nic.rdma_nic_count} ${fmtGbps(nic.rdma_nic_speed_gbps) ? `${fmtGbps(nic.rdma_nic_speed_gbps)} Gb/s ` : ''}${nic.rdma_nic_model || 'RDMA'} NICs${rdmaPcie}${nic.rdma_nic_per_gpu ? ', one per GPU' : ''}${fmtGbps(nic.rdma_nic_aggregate_gbps) ? `, ${(nic.rdma_nic_aggregate_gbps / 1000).toFixed(2).replace(/\.00$/, '')} Tb/s aggregate RDMA bandwidth per host` : ''}` : null;
   const frontendNic = nic.host_nic_count != null ? `${nic.host_nic_count} ${fmtGbps(nic.host_nic_speed_gbps) ? `${fmtGbps(nic.host_nic_speed_gbps)} Gb/s ` : ''}${nic.host_nic_model || 'frontend network'} connections` : null;
   const smartNic = nic.smart_nic_count != null ? `${nic.smart_nic_count} ${fmtGbps(nic.smart_nic_speed_gbps) ? `${fmtGbps(nic.smart_nic_speed_gbps)} Gb/s ` : ''}${nic.smart_nic_model || 'Smart NIC'}s` : null;
+  const genericNic = nic.network_adapter_count != null && nic.network_adapter_count > 0 ? `${nic.network_adapter_count} ${unique(nic.network_adapter_models) || 'network'} adapter${nic.network_adapter_count === 1 ? '' : 's'}` : null;
   const nicParts = [rdmaNic, frontendNic, smartNic].filter(Boolean);
-  const nvmeCapacity = Number(disk.nvme_capacity_per_disk_tb);
-  const nvmeTotal = Number(disk.nvme_capacity_total_tb);
-  const fmtTb = value => Number.isFinite(value) ? String(Number(value.toFixed(2))) : null;
-  const nvmeSummary = disk.nvme_count != null ? `${disk.nvme_count} NVMe disks${fmtTb(nvmeCapacity) ? `, ${fmtTb(nvmeCapacity)} TB per disk${fmtTb(nvmeTotal) ? `, ${fmtTb(nvmeTotal)} TB total` : ''}` : ''}` : null;
+  if (!nicParts.length && genericNic) nicParts.push(genericNic);
+  const diskTotalGb = Number(disk.disk_capacity_total_gb);
+  const diskSummary = disk.disk_count != null ? `${disk.disk_count} local disks${Number.isFinite(diskTotalGb) ? `, ${diskTotalGb >= 1024 ? `${(diskTotalGb / 1024).toFixed(2).replace(/\.00$/, '')} TB` : `${Number(diskTotalGb.toFixed(1))} GB`} total` : ''}` : null;
   const groups = [
-    ['Hardware Specifications', [['CPU', cpu.model], ['CPU topology', cpu.logical_cpus != null ? `${cpu.logical_cpus} logical CPUs${cpu.sockets != null ? ` · ${cpu.sockets} sockets` : ''}` : null], ['System memory', gb(memory.total_bytes)], ['GPU', gpuNames ? `${gpu.gpu_count != null ? gpu.gpu_count+' × ' : ''}${gpuNames}` : null], ['GPU memory', gpuMemory || null], ['Network adapters', nicParts.join(' · ') || null], ['NVMe', nvmeSummary]]],
+    ['Hardware Specifications', [['CPU', cpu.model], ['CPU topology', cpu.logical_cpus != null ? `${cpu.logical_cpus} logical CPUs${cpu.sockets != null ? ` · ${cpu.sockets} sockets` : ''}` : null], ['System memory', gb(memory.total_bytes)], ['GPU', gpuNames ? `${gpu.gpu_count != null ? gpu.gpu_count+' × ' : ''}${gpuNames}` : null], ['GPU memory', gpuMemory || null], ['Network adapters', nicParts.join(' · ') || null], ['Local storage', diskSummary]]],
     ['Operating Systems', [['Operating system', os.pretty_name || os.id], ['Kernel', value('kernel')]]],
     ['Software Versions', [['NVIDIA driver', unique(gpu.driver_versions) || null], ['CUDA compiler', cuda], ['OFED', ofed], ['DCGM', dcgm], ['Fabric Manager', fabric], ['NCCL package', value('nccl_package')]]]
   ];

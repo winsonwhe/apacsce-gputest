@@ -3,7 +3,7 @@ const state = {nodes: [], runs: [], catalog: null, catalogChecksByName: null, ca
 const $ = id => document.getElementById(id);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const catalogDetails = [
-  ['System validation','preflight','bom_inventory','SKU-configured CPU, memory, NIC and NVMe BOM inventory; enable and define expectations in config/skus/<sku>.yaml','lscpu; free -b; lspci -D; nvme list'],
+  ['System validation','preflight','bom_inventory','SKU-configured CPU, memory, NIC and local storage BOM inventory','lscpu; free -b; lspci -D; lsblk; nvme list'],
   ['System validation','preflight','software_versions','Driver, firmware and installed software versions','nvidia-smi --query-gpu=driver_version,vbios_version --format=csv,noheader; nvcc --version; ofed_info -s; dcgmi --version; ibv_devinfo --version','All'],
   ['System validation','preflight','oca_version','Oracle Cloud Agent package version on each host; configurable minimum version','cat /etc/os-release; rpm -q, dpkg-query, and snap list for oracle-cloud-agent','All; Linux package installations; missing or uncomparable versions WARN'],
   ['System validation','preflight','numa_topology','CPU and memory NUMA topology','numactl --hardware','All'],
@@ -40,7 +40,7 @@ const catalogDetails = [
   ['Network validation','diagnostics','tcp_bandwidth','Frontend or backend TCP throughput','iperf3 client with source binding and optional VRF','All; enable and configure paths and running target servers'],
   ['Storage validation','diagnostics','storage','Filesystem capacity and striping; optional read-only I/O','df -hT <path>; xfs_info <path>; lfs df -h <path>; optional fio','All; disabled until configured'],
   ['Storage validation','diagnostics','lustre_client','Lustre mount, capacity and stripe configuration','findmnt; lfs df; lfs getstripe','All; enable and configure a mounted Lustre path'],
-  ['Storage validation','diagnostics','filesystem_perf','Local NVMe, shared filesystem or Lustre read/write throughput and IOPS','fio on configured files or dedicated test directories','All; enable and configure jobs, paths and workload'],
+  ['Storage validation','diagnostics','filesystem_perf','Local storage, shared filesystem or Lustre read/write throughput and IOPS','fio on configured files or dedicated test directories','All; enable and configure jobs, paths and workload'],
   ['Storage validation','diagnostics','object_storage','OCI Object Storage download throughput','oci os object get; wc; temporary-file cleanup','All; enable and configure bucket and scratch directory'],
   ['Storage validation','diagnostics','object_upload','OCI Object Storage upload throughput and temporary object cleanup','oci os object put; oci os object delete','All; enable and configure source file, bucket and access'],
   ['Distributed GPU validation','nccl','nccl_single_alltoall','One-host GPU-to-GPU all-to-all: GPUs exchange data directly; no MPI','alltoall_perf -b 8 -e 8G -f 2 -g <gpu-count>','All GPUs on the local host'],
@@ -243,7 +243,7 @@ function environmentSummary(data, escape) {
   const value = key => system[key]?.status === 'collected' ? system[key].value : null;
   const metrics = key => checks[key]?.metrics || {};
   const cpu = value('cpu') || {}, memory = value('memory') || {}, os = value('os') || {};
-  const gpu = metrics('nvidia_smi'), nic = metrics('bom_nic_inventory'), disk = metrics('local_nvme');
+  const gpu = metrics('nvidia_smi'), nic = metrics('bom_nic_inventory'), disk = metrics('local_storage');
   const versions = metrics('software_versions').versions || {};
   const unique = values => [...new Set((values || []).filter(v => v !== null && v !== undefined && v !== ''))].join(', ');
   const versionOutput = name => Object.entries(versions).find(([key]) => key.split('/').pop() === name)?.[1];
@@ -260,13 +260,13 @@ function environmentSummary(data, escape) {
   const rdmaNic = nic.rdma_nic_count != null ? `${nic.rdma_nic_count} ${fmtGbps(nic.rdma_nic_speed_gbps) ? `${fmtGbps(nic.rdma_nic_speed_gbps)} Gb/s ` : ''}${nic.rdma_nic_model || 'RDMA'} NICs${rdmaPcie}${nic.rdma_nic_per_gpu ? ', one per GPU' : ''}${fmtGbps(nic.rdma_nic_aggregate_gbps) ? `, ${(nic.rdma_nic_aggregate_gbps / 1000).toFixed(2).replace(/\.00$/, '')} Tb/s aggregate RDMA bandwidth per host` : ''}` : null;
   const frontendNic = nic.host_nic_count != null ? `${nic.host_nic_count} ${fmtGbps(nic.host_nic_speed_gbps) ? `${fmtGbps(nic.host_nic_speed_gbps)} Gb/s ` : ''}${nic.host_nic_model || 'frontend network'} connections` : null;
   const smartNic = nic.smart_nic_count != null ? `${nic.smart_nic_count} ${fmtGbps(nic.smart_nic_speed_gbps) ? `${fmtGbps(nic.smart_nic_speed_gbps)} Gb/s ` : ''}${nic.smart_nic_model || 'Smart NIC'}s` : null;
+  const genericNic = nic.network_adapter_count != null && nic.network_adapter_count > 0 ? `${nic.network_adapter_count} ${unique(nic.network_adapter_models) || 'network'} adapter${nic.network_adapter_count === 1 ? '' : 's'}` : null;
   const nicParts = [rdmaNic, frontendNic, smartNic].filter(Boolean);
-  const nvmeCapacity = Number(disk.nvme_capacity_per_disk_tb);
-  const nvmeTotal = Number(disk.nvme_capacity_total_tb);
-  const fmtTb = value => Number.isFinite(value) ? String(Number(value.toFixed(2))) : null;
-  const nvmeSummary = disk.nvme_count != null ? `${disk.nvme_count} NVMe disks${fmtTb(nvmeCapacity) ? `, ${fmtTb(nvmeCapacity)} TB per disk${fmtTb(nvmeTotal) ? `, ${fmtTb(nvmeTotal)} TB total` : ''}` : ''}` : null;
+  if (!nicParts.length && genericNic) nicParts.push(genericNic);
+  const diskTotalGb = Number(disk.disk_capacity_total_gb);
+  const diskSummary = disk.disk_count != null ? `${disk.disk_count} local disks${Number.isFinite(diskTotalGb) ? `, ${diskTotalGb >= 1024 ? `${(diskTotalGb / 1024).toFixed(2).replace(/\.00$/, '')} TB` : `${Number(diskTotalGb.toFixed(1))} GB`} total` : ''}` : null;
   const groups = [
-    ['Hardware Specifications', [['CPU', cpu.model], ['CPU topology', cpu.logical_cpus != null ? `${cpu.logical_cpus} logical CPUs${cpu.sockets != null ? ` · ${cpu.sockets} sockets` : ''}` : null], ['System memory', gb(memory.total_bytes)], ['GPU', gpuNames ? `${gpu.gpu_count != null ? gpu.gpu_count+' × ' : ''}${gpuNames}` : null], ['GPU memory', gpuMemory || null], ['Network adapters', nicParts.join(' · ') || null], ['NVMe', nvmeSummary]]],
+    ['Hardware Specifications', [['CPU', cpu.model], ['CPU topology', cpu.logical_cpus != null ? `${cpu.logical_cpus} logical CPUs${cpu.sockets != null ? ` · ${cpu.sockets} sockets` : ''}` : null], ['System memory', gb(memory.total_bytes)], ['GPU', gpuNames ? `${gpu.gpu_count != null ? gpu.gpu_count+' × ' : ''}${gpuNames}` : null], ['GPU memory', gpuMemory || null], ['Network adapters', nicParts.join(' · ') || null], ['Local storage', diskSummary]]],
     ['Operating Systems', [['Operating system', os.pretty_name || os.id], ['Kernel', value('kernel')]]],
     ['Software Versions', [['NVIDIA driver', unique(gpu.driver_versions) || null], ['CUDA compiler', cuda], ['OFED', ofed], ['DCGM', dcgm], ['Fabric Manager', fabric], ['NCCL package', value('nccl_package')]]]
   ];

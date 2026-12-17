@@ -300,7 +300,7 @@ The Category column retains the CLI registry category.
 |---|---|---|---|---|
 | diagnostics | `storage` | Filesystem capacity and striping; optional read-only I/O | `df -hT <path>`; `xfs_info <path>`; `lfs df -h <path>`; `lfs getstripe <path>`; optional read-only `fio` | All; disabled until configured |
 | diagnostics | `lustre_client` | Lustre mount, capacity and stripe configuration | `findmnt`; `lfs df`; `lfs getstripe` | All; enable and configure a mounted Lustre path |
-| diagnostics | `filesystem_perf` | Local NVMe, shared filesystem or Lustre read/write throughput and IOPS | `fio` on configured files or dedicated test directories | All; enable and configure jobs, paths and workload; write jobs need free space |
+| diagnostics | `filesystem_perf` | Local storage, shared filesystem or Lustre read/write throughput and IOPS | `fio` on configured files or dedicated test directories | All; enable and configure jobs, paths and workload; write jobs need free space |
 | diagnostics | `object_storage` | OCI Object Storage download throughput | `oci os object get`; `wc`; temporary-file cleanup | All; enable and configure bucket, existing object, scratch directory and read access |
 | diagnostics | `object_upload` | OCI Object Storage upload throughput and temporary object cleanup | `oci os object put`; `oci os object delete` | All; enable and configure source file, bucket, dedicated prefix, create/delete access and supported OCI CLI |
 
@@ -342,7 +342,7 @@ The short profile summary is:
 
 | Level | Purpose |
 |---|---|
-| `ubuntu_basic` | Handover-manual onboarding checks for topology, GPU, NUMA, RDMA, NCCL, local NVMe, bandwidth, stress and DCGM. |
+| `ubuntu_basic` | Handover-manual onboarding checks for topology, GPU, NUMA, RDMA, NCCL, local storage, bandwidth, stress and DCGM. |
 | `ubuntu_extended` | Manual-aligned onboarding plus project-specific BOM, service, kernel, PCIe, NVLink, clock, SSH, RDMA, network and IPv6 diagnostics. |
 | `custom_image_basic` | Image/tool gates followed by `ubuntu_basic`. |
 | `custom_image_extended` | Image/tool gates followed by `ubuntu_extended`. |
@@ -449,7 +449,7 @@ WARN rather than claiming that a measured rate meets an acceptance target.
   run `lfs df` and `lfs getstripe`. Install the client and mount the filesystem on
   each selected host. Use `filesystem_perf` for actual Lustre I/O measurements.
 - `filesystem_perf`: run configured `fio` sequential or random read/write jobs
-  against local NVMe, shared filesystems, or Lustre. Verify the target mount and
+  against local storage, shared filesystems, or Lustre. Verify the target mount and
   backing device independently. Reads require an existing test file and use
   read-only mode. Writes create uniquely named files in a dedicated directory and
   request fio to unlink them; allow enough space and check for leftovers after a

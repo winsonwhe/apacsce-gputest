@@ -282,6 +282,23 @@ def parse_lsblk_nvme(text: str) -> list[dict]:
     return rows
 
 
+def parse_lsblk_disks(text: str) -> list[dict]:
+    """Parse all physical disks from ``lsblk -d -o NAME,MODEL,SIZE,ROTA,TYPE``."""
+    rows = []
+    for line in text.splitlines():
+        parts = line.split()
+        if not parts or parts[0] in {'NAME', 'NAME,MODEL,SIZE,ROTA,TYPE'}:
+            continue
+        if len(parts) < 5 or parts[-1].lower() != 'disk':
+            continue
+        name = parts[0]
+        if name.startswith(('loop', 'ram', 'sr')):
+            continue
+        rows.append({'device': '/dev/' + name, 'model': ' '.join(parts[1:-3]),
+                     'size': parts[-3], 'rota': parts[-2], 'type': parts[-1]})
+    return rows
+
+
 def parse_nvme_smart_log(text: str) -> dict:
     """Parse NVMe SMART counters relevant to media/controller health."""
     result = {}

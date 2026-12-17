@@ -4,7 +4,7 @@
 
 | 级别 | 包含内容 | 用途 |
 |---|---|---|
-| `ubuntu_basic` | 与 GB300 多平面和单平面交付手册对齐的 onboarding 检查：拓扑、GPU、NUMA、RDMA、NCCL(单节点 or 单rack多节点)、本地 NVMe、GPU 带宽、压力和 DCGM | 手册对齐的主机交付验证 |
+| `ubuntu_basic` | 与 GB300 多平面和单平面交付手册对齐的 onboarding 检查：拓扑、GPU、NUMA、RDMA、NCCL(单节点 or 单rack多节点)、本地存储、GPU 带宽、压力和 DCGM | 手册对齐的主机交付验证 |
 | `ubuntu_extended` | 在 `ubuntu_basic` 上增加项目专用 BOM、服务、内核、PCIe、NVLink、时钟、SSH、RDMA read/send、burn、网络诊断和 IPv6 验证，NCCL(跨节点 or 跨rack) | 更深入的主机和 fabric 验证 |
 | `custom_image_basic` | `image_inventory`、`tool_inventory` 镜像门禁，加 `ubuntu_basic` | 客户镜像门禁和基线验证 |
 | `custom_image_extended` | `image_inventory`、`tool_inventory` 镜像门禁，加 `ubuntu_extended` | 客户镜像门禁和扩展验证 |
@@ -13,7 +13,7 @@
 
 网络检查对两种地址族使用相同名称：`network_config(v4 or v6)`、`network_dns(v4 or v6)`、`network_oci(v4 or v6)`、`network_ping(v4 or v6)`、`tcp_bandwidth(v4 or v6)`、`rdma_bw(v4 or v6)`、`rdma_lat(v4 or v6)`、`nccl_multi_allreduce(v4 or v6)` 和 `nccl_multi_alltoall(v4 or v6)`。通过 `--ip-family` 选择，默认 IPv4。
 
-- `ubuntu_basic` / `basic`（22 项）：`network_mode`、`nvidia_smi`、`software_versions`、`numa_topology`、`numa_affinity`、`rdma_iface`、`rdma_link`、`gpu_topology`、`imex`、`local_nvme`、`rdma_bw`、`gpudirect_rdma`、`gdr_perf`、`rdma_lat`、`nccl_single_allreduce`、`nccl_single_alltoall`、`nccl_multi_allreduce`、`nccl_multi_alltoall`、`gpu_fryer`、`nvbandwidth`、`babelstream`、`dcgmi`。
+- `ubuntu_basic` / `basic`（22 项）：`network_mode`、`nvidia_smi`、`software_versions`、`numa_topology`、`numa_affinity`、`rdma_iface`、`rdma_link`、`gpu_topology`、`imex`、`local_storage`、`rdma_bw`、`gpudirect_rdma`、`gdr_perf`、`rdma_lat`、`nccl_single_allreduce`、`nccl_single_alltoall`、`nccl_multi_allreduce`、`nccl_multi_alltoall`、`gpu_fryer`、`nvbandwidth`、`babelstream`、`dcgmi`。
 - `ubuntu_extended` / `extended`（45 项）：包含全部 basic 测试，并增加 `cpu_inventory`、`memory_inventory`、`bom_nic_inventory`、`rack_capacity`、`oca_version`、`fabricmanager`、`ssh_connectivity`、`kernel_xid`、`ecc_remap`、`pcie_link`、`nvlink`、`clocks_throttle`、`rdma_read`、`rdma_send`、`gpu_burn`、`network_ping`、`tcp_bandwidth`、`nic_inventory`、`mis_cabling`、`link_flapping`、`network_config`、`network_dns` 和 `network_oci`。
 - `custom_image_basic`（24 项）：`image_inventory`、`tool_inventory` 加全部 basic 测试。
 - `custom_image_extended`（47 项）：`image_inventory`、`tool_inventory` 加全部 extended 测试。

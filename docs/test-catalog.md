@@ -29,7 +29,7 @@ The Category column retains the CLI registry category.
 | onboarding | `cpu_inventory` | SKU-configured CPU socket and logical-CPU inventory | `lscpu` | Any SKU with `bom.enabled: true`; otherwise SKIP |
 | onboarding | `memory_inventory` | SKU-configured system-memory inventory | `free -b` | Any SKU with `bom.enabled: true`; otherwise SKIP |
 | onboarding | `bom_nic_inventory` | SKU-configured RDMA, host and Smart NIC inventory and link-speed strings | `lspci -D` | Any SKU with `bom.enabled: true`; otherwise SKIP |
-| onboarding | `local_nvme` | Local NVMe visibility, capacity, disk type and SMART media/controller error counters | `lsblk -d -o NAME,MODEL,SIZE,ROTA,TYPE`; `nvme list`; `nvme smart-log` | Any SKU with `bom.enabled: true`; otherwise SKIP |
+| onboarding | `local_storage` | Local physical storage visibility and capacity for NVMe, SATA and SCSI disks; NVMe SMART media/controller error counters when available | `lsblk -d -o NAME,MODEL,SIZE,ROTA,TYPE`; `nvme list`; `nvme smart-log` | All; BOM fields add optional count/capacity comparisons |
 | onboarding | `rack_capacity` | Maximum selected hosts for one configured rack | No external command | Any SKU with `bom.rack_max_hosts`; otherwise SKIP |
 | onboarding | `oca_version` | Oracle Cloud Agent package version on each host; configurable minimum version | `cat /etc/os-release`; `rpm -q`, `dpkg-query`, and `snap list` for `oracle-cloud-agent` | All; Linux package installations; missing or uncomparable versions WARN |
 | onboarding | `numa_topology` | CPU and memory NUMA topology | `numactl --hardware` | All |
@@ -79,7 +79,7 @@ The Category column retains the CLI registry category.
 |---|---|---|---|---|
 | diagnostics | `storage` | Filesystem capacity and striping; optional read-only I/O | `df -hT <path>`; `xfs_info <path>`; `lfs df -h <path>`; `lfs getstripe <path>`; optional read-only `fio` | All; disabled until configured |
 | diagnostics | `lustre_client` | Lustre mount, capacity and stripe configuration | `findmnt`; `lfs df`; `lfs getstripe` | All; enable and configure a mounted Lustre path |
-| diagnostics | `filesystem_perf` | Local NVMe, shared filesystem or Lustre read/write throughput and IOPS | `fio` on configured files or dedicated test directories | All; enable and configure jobs, paths and workload; write jobs need free space |
+| diagnostics | `filesystem_perf` | Local storage, shared filesystem or Lustre read/write throughput and IOPS | `fio` on configured files or dedicated test directories | All; enable and configure jobs, paths and workload; write jobs need free space |
 | diagnostics | `object_storage` | OCI Object Storage download throughput | `oci os object get`; `wc`; temporary-file cleanup | All; enable and configure bucket, existing object, scratch directory and read access |
 | diagnostics | `object_upload` | OCI Object Storage upload throughput and temporary object cleanup | `oci os object put`; `oci os object delete` | All; enable and configure source file, bucket, dedicated prefix, create/delete access and supported OCI CLI |
 

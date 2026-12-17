@@ -90,6 +90,7 @@ def test_parse_bom_inventory_inputs():
     assert links[0]['sta_generation'] == 6
     assert len(parsers.parse_nvme_list((FIXTURE_DIR / 'nvme_gb300.txt').read_text())) == 4
     assert len(parsers.parse_lsblk_nvme((FIXTURE_DIR / 'lsblk_gb300.txt').read_text())) == 4
+    assert len(parsers.parse_lsblk_disks((FIXTURE_DIR / 'lsblk_gb300.txt').read_text())) == 4
     smart = parsers.parse_nvme_smart_log((FIXTURE_DIR / 'nvme_smart_gb300.txt').read_text())
     assert smart == {'critical_warning': 0, 'media_errors': 0, 'num_err_log_entries': 0}
 
@@ -542,7 +543,7 @@ class TestConfig:
         cfg = load_config(CONFIG_PATH)
         for name, checks in cfg["levels"].items():
             if name.endswith(("_basic", "_extended")) or name in {"basic", "extended"}:
-                assert {"bom_nic_inventory", "local_nvme"} <= set(checks), name
+                assert {"bom_nic_inventory", "local_storage"} <= set(checks), name
 
     def test_a10_nvbandwidth_config(self):
         cfg = load_config(CONFIG_PATH)
@@ -623,17 +624,23 @@ class TestBomInventoryCheck:
     def test_split_bom_checks(self, tmp_path):
         ctx = _ctx('gb300', tmp_path=tmp_path)
         results = {r.name: r for r in run_checks(
-            ['cpu_inventory', 'memory_inventory', 'bom_nic_inventory', 'local_nvme', 'rack_capacity'], ctx
+            ['cpu_inventory', 'memory_inventory', 'bom_nic_inventory', 'local_storage', 'rack_capacity'], ctx
         )}
         assert all(results[name].status == 'PASS' for name in results)
-        assert results['local_nvme'].metrics['nvme_count'] == 4
-        assert results['local_nvme'].metrics['lsblk_count'] == 4
-        assert results['local_nvme'].metrics['nvme_capacity_per_disk_tb'] == 7.68
-        assert results['local_nvme'].metrics['nvme_capacity_total_tb'] == 30.72
-        assert results['local_nvme'].message == '4 NVMe disks, 7.68 TB per disk, 30.72 TB total'
+        assert results['local_storage'].metrics['nvme_count'] == 4
+        assert results['local_storage'].metrics['lsblk_count'] == 4
+        assert results['local_storage'].metrics['disk_capacity_total_gb'] == 31539.2
+        assert results['local_storage'].message == '4 local disks, 7.7 TB per disk, 30.8 TB total'
 
     def test_unconfigured_sku_skips(self, tmp_path):
         ctx = _ctx('a10', tmp_path=tmp_path)
         result = run_checks(['bom_inventory'], ctx)[0]
         assert result.status == 'SKIP'
         assert 'no BOM configured' in result.message
+
+    def test_unconfigured_a10_reports_virtual_network_adapter(self, tmp_path):
+        ctx = _ctx('a10', tmp_path=tmp_path)
+        result = run_checks(['bom_nic_inventory'], ctx)[0]
+        assert result.status == 'WARN'
+        assert result.metrics['network_adapter_count'] == 1
+        assert 'Virtio network device' in result.metrics['network_adapter_models'][0]
