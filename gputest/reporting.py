@@ -84,7 +84,7 @@ def performance_values(name, metrics):
     if 'hosts' in metrics:
         return {f'host{i}/{key}': value for i, host in enumerate(metrics['hosts'].values())
                 for key, value in performance_values(name, host).items()}
-    if name == 'gpu_burn':
+    if name in ('gpu_burn', 'gpu_fryer'):
         return {f'gpu{g["gpu_id"]}/gflops': g['gflops'] for g in metrics.get('per_gpu', [])}
     if name == 'nvbandwidth':
         return {k: v for k, v in metrics.items() if k.endswith('_sum_gbs')}

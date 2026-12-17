@@ -107,6 +107,19 @@ def test_environment_marks_unavailable_and_dry_run(tmp_path, monkeypatch):
     assert collect_environment(ctx, [])['nodes']['localhost']['system']['cpu']['status'] == 'not collected'
 
 
+@pytest.mark.parametrize('name', ['gpu_fryer'])
+def test_baseline_gpu_fryer_tracks_throughput(tmp_path):
+    ctx = context(tmp_path, baseline='save', baseline_file=tmp_path / 'healthy.json')
+    results = run_checks([name], ctx)
+    assert results[0].status == 'PASS', results[0].message
+    saved = json.loads((tmp_path / 'healthy.json').read_text())
+    assert saved['records']
+    assert any('/gpu_fryer/' in key for key in saved['records'])
+    ctx.baseline = 'compare'
+    result = run_checks([name], ctx)[0]
+    assert result.status == 'PASS', result.message
+
+
 @pytest.mark.parametrize('name', ['nvbandwidth', 'babelstream'])
 def test_baseline_local_performance_regression(tmp_path, monkeypatch, name):
     ctx = context(tmp_path, baseline='save', baseline_file=tmp_path / 'healthy.json')
