@@ -288,3 +288,22 @@ def test_stress_reports_keep_commands_without_command_output(tmp_path, name):
     assert b'command: stress --duration 60' in pdf
     assert b'large command output' not in pdf and b'sample output' not in pdf
     assert result.command_outputs[0].endswith('large command output\n')
+
+
+def test_stress_report_deduplicates_repeated_sampling_commands(tmp_path):
+    from gputest.core import Result
+    from gputest.reporting import write_markdown
+
+    sample = '# cmd: ssh host nvidia-smi\n0, 65, 1150\n'
+    result = Result('gpu_burn', 'PASS', command_outputs=[
+        '# cmd: /opt/gpu_burn -m 90% 120\nworkload output\n',
+        sample,
+        sample,
+    ])
+
+    markdown = write_markdown([result], {}, tmp_path).read_text()
+    commands = markdown.split('Commands and output:\n\n````text\n', 1)[1].split(
+        '\n````', 1
+    )[0]
+    assert commands.count('# cmd: ssh host nvidia-smi') == 1
+    assert result.command_outputs.count(sample) == 2

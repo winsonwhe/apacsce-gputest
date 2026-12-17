@@ -295,9 +295,23 @@ def existing_report_path(out_dir, extension):
 
 
 def report_commands(result):
-    """Return recorded command headers for reproducibility in reports."""
-    return [entry.split('\n', 1)[0] for entry in result.command_outputs
-            if isinstance(entry, str) and entry.startswith('# cmd: ')]
+    """Return unique recorded command headers for reproducibility in reports.
+
+    Stress checks sample telemetry repeatedly during a workload, so their
+    command files can contain the same ``nvidia-smi`` invocation many times.
+    Keep the first occurrence and retain the original ``command_outputs`` list
+    for callers that need the complete raw provenance.
+    """
+    commands = []
+    seen = set()
+    for entry in result.command_outputs:
+        if not isinstance(entry, str) or not entry.startswith('# cmd: '):
+            continue
+        command = entry.split('\n', 1)[0]
+        if command not in seen:
+            seen.add(command)
+            commands.append(command)
+    return commands
 
 
 def report_check_data(result):
