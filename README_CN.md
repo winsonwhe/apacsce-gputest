@@ -21,13 +21,13 @@ cd apacsce-gputest
 python3 -m gputest.cli list
 
 # 无 GPU，运行 Ubuntu 基线矩阵
-python3 -m gputest.cli run --sku a10 --level ubuntu_basic --mock
+python3 -m gputest.cli run --sku a10 --level basic --mock
 
 # 只预览扩展矩阵，不执行负载或 SSH
-python3 -m gputest.cli run --sku gb300 --level ubuntu_extended --dry-run
+python3 -m gputest.cli run --sku gb300 --level extended --dry-run
 
 # 在ubuntu标准镜像实际运行
-python3 -m gputest.cli run --sku gb300 --level ubuntu_extended --nodes host1,host2
+python3 -m gputest.cli run --sku gb300 --level extended --nodes host1,host2
 
 # 验证客户镜像
 python3 -m gputest.cli run --sku gb300 --level custom_image_extended --nodes host1,host2
@@ -44,18 +44,18 @@ python3 -m gputest.cli run --sku gb300 --level extended --ip-family ipv6 --nodes
 python3 -m gputest.cli run --sku gb300 --tests network_ping,tcp_bandwidth --ip-family ipv4 --dry-run
 ```
 
-在 `ipv4` 或 `ipv6` 中配置 DNS 名称和 OCI 端点；启用 `network_ping.paths` 和 `tcp_bandwidth.paths`，并为每条路径指定 `family: ipv4` 或 `ipv6`。TCP 目标需要运行 iperf3 服务。RDMA 和 NCCL 需要多台主机及对应地址族的网络配置；IPv6 使用 `rdma_perf.ipv6` 和 `nccl.ipv6`。可选项未配置时为 SKIP，性能阈值未设置时可能为 WARN。OCI 多平面网络不一定支持 IPv4，选择前需确认实际网络。
+在 `ipv4` 或 `ipv6` 中配置 OCI 端点；启用 `network_ping.paths` 和 `tcp_bandwidth.paths`，并为每条路径指定 `family: ipv4` 或 `ipv6`。TCP 目标需要运行 iperf3 服务。RDMA 和 NCCL 需要多台主机及对应地址族的网络配置；IPv6 使用 `rdma_perf.ipv6` 和 `nccl.ipv6`。可选项未配置时为 SKIP，性能阈值未设置时可能为 WARN。OCI 多平面网络不一定支持 IPv4，选择前需确认实际网络。
 
 ## 级别
 
 | 级别 | 用途 |
 |---|---|
-| `ubuntu_basic` | 完整 Ubuntu 基线矩阵，包括拓扑、板载健康、RDMA/NCCL、GPU 与内存、DCGM r2 和低成本健康检查。 |
-| `ubuntu_extended` | 在 `ubuntu_basic` 上增加项目专用 BOM、服务、内核、PCIe、NVLink、时钟、SSH、RDMA read/send、burn、网络和 IPv6 诊断。 |
-| `custom_image_basic` | 先执行 `image_inventory`、`tool_inventory` 镜像门禁，再执行 `ubuntu_basic`。 |
-| `custom_image_extended` | 先执行 `image_inventory`、`tool_inventory` 镜像门禁，再执行 `ubuntu_extended`。 |
+| `basic/ubuntu_basic` | 完整 Ubuntu 基线矩阵，包括拓扑、板载健康、RDMA/NCCL、GPU 与内存、DCGM r2 和低成本健康检查。 |
+| `basic/ubuntu_extended` | 在 `basic` 上增加项目专用 BOM、服务、内核、PCIe、NVLink、时钟、SSH、RDMA read/send、burn、网络和 IPv6 诊断。 |
+| `custom_image_basic` | 先执行 `image_inventory`、`tool_inventory` 镜像门禁，再执行 `basic`。 |
+| `custom_image_extended` | 先执行 `image_inventory`、`tool_inventory` 镜像门禁，再执行 `extended`。 |
 
-`basic` 和 `extended` 仍分别是 `ubuntu_basic`、`ubuntu_extended` 的别名。A10 使用对应的 `a10_*` 级别，不包含 RDMA 和多机检查。详见[级别说明](docs/levels_CN.md)。
+`basic` 和 `extended` 仍分别是 `ubuntu_basic`、`ubuntu_extended` 的别名。详见[级别说明](docs/levels_CN.md)。
 
 ## 测试目录
 
@@ -67,7 +67,7 @@ python3 -m gputest.cli run --sku gb300 --tests network_ping,tcp_bandwidth --ip-f
 | 板载检查 | `nvidia_smi`、`software_versions`、`oca_version`、`numa_topology`、`numa_affinity`、`rdma_iface`、`rdma_link`、`gpu_topology`、`fabricmanager`、`imex`、`ssh_connectivity` |
 | RDMA 性能 | `rdma_bw(v4 or v6)`、`gpudirect_rdma`、`gdr_perf(v4 or v6)`、`rdma_lat(v4 or v6)`、`rdma_read(v4 or v6)`、`rdma_send(v4 or v6)` |
 | NCCL | `nccl_single_allreduce`、`nccl_single_alltoall`、`nccl_multi_allreduce(v4 or v6)`、`nccl_multi_alltoall(v4 or v6)` |
-| 网络 | `network_config(v4 or v6)`、`network_dns(v4 or v6)`、`network_oci(v4 or v6)`、`network_ping(v4 or v6)`、`tcp_bandwidth(v4 or v6)` |
+| 网络 | `network_config(v4 or v6)`、`network_oci(v4 or v6)`、`network_ping(v4 or v6)`、`tcp_bandwidth(v4 or v6)` |
 | GPU 与内存 | `gpu_fryer`、`nvbandwidth`、`babelstream`、`dcgmi`、`gpu_burn` |
 | 附加健康检查 | `kernel_xid`、`ecc_remap`、`pcie_link`、`nvlink`、`clocks_throttle` |
 | 网络健康 | `nic_inventory`、`mis_cabling`、`link_flapping` |

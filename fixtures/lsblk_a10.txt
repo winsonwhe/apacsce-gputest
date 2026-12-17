@@ -1,0 +1,3 @@
+NAME MODEL SIZE ROTA TYPE
+sda BlockVolume 100G 1 disk
+loop0 55.5M 1 loop

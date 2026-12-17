@@ -24,7 +24,6 @@ const catalogDetails = [
   ['GPU validation','burn','gpu_fryer','Sustained GPU compute stress using Hugging Face gpu-fryer','gpu-fryer [options] <seconds>','All'],
   ['Network validation','preflight','network_mode','Detect or confirm the OCI RDMA network mode','curl -fsSL --max-time <seconds> -H Authorization: Bearer Oracle <IMDS-host-URL>','All'],
   ['Network validation','diagnostics','network_config','Check the selected IP family address and default route','ip -j -4/-6 address and route','Extended'],
-  ['Network validation','diagnostics','network_dns','Resolve configured names using the selected IP family','getent ahostsv4/ahostsv6','Extended; configure names'],
   ['Network validation','diagnostics','network_oci','Check configured OCI HTTPS endpoints using the selected IP family','curl -4/-6','Extended; configure endpoints'],
   ['Network validation','diagnostics','nic_inventory','NIC carrier, negotiated speed and optional expected LLDP peer','ethtool <interface>; optional lldpcli','All; enable and configure interfaces'],
   ['Network validation','preflight','rdma_iface','Active RDMA devices, netdevs and multiplanar VRF bindings','rdma link; ip -j -d link show in multiplanar mode','All; requires suitable RDMA devices'],
@@ -223,6 +222,10 @@ function renderResults(checks, jobStatus) {
     } else {
       body=`<pre>${escapeHtml(JSON.stringify({metrics:c.metrics,thresholds:c.thresholds,hints:c.hints},null,2))}</pre>`;
     }
+    const commands=Array.isArray(c.command_outputs)&&c.command_outputs.length
+      ? c.command_outputs.join('\n')
+      : 'No command was recorded (the check may have been skipped or stopped before execution).';
+    body+=`<details open><summary>Commands and output</summary><pre>${escapeHtml(commands)}</pre></details>`;
     const summaryMessage=hosts&&typeof hosts==='object'?`${Object.keys(hosts).length} nodes; ${groupHostResults(hosts).map(g=>`${g.nodes.length} node(s): ${g.payload.message||''}`).join('; ')}`:c.message;
     return `<details class="result-check"><summary><span class="status-pill ${escapeHtml(String(c.status || '').toLowerCase())}">${escapeHtml(c.status)}</span> ${escapeHtml(c.name)} <small>${Number(c.duration_s || 0).toFixed(1)}s</small> — ${escapeHtml(summaryMessage)}</summary>${body}${c.raw_output_file?`<a class="text-button" target="_blank" rel="noopener" href="/api/runs/${idForRaw()}/raw?file=${encodeURIComponent(c.raw_output_file)}">Open raw command and output →</a>`:''}</details>`;
   }).join('');

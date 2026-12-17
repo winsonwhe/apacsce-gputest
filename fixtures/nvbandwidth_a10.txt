@@ -1,27 +1,206 @@
-nvbandwidth Version: 0.5
-Built from Git version: v0.5
+nvbandwidth
+nvbandwidth Version: v0.11.0
+Built from Git version: v0.11.0
 
-NOTE: This tool measures bandwidth over a single-direction stream, not the peak achievable.
+CUDA Runtime Version: 13.2 (13020)
+CUDA Driver Version (API): 13.2 (13020)
+Driver Version: 595.91.07
 
-Running device_to_device_bidirectional_memcpy_read_ce benchmark
-memcpy CE GPU 0 -> GPU 1: 24.53 GB/s
-memcpy CE GPU 1 -> GPU 0: 24.48 GB/s
-memcpy CE GPU 0 -> GPU 2: 24.51 GB/s
-memcpy CE GPU 2 -> GPU 0: 24.47 GB/s
-memcpy CE GPU 0 -> GPU 3: 24.55 GB/s
-memcpy CE GPU 3 -> GPU 0: 24.50 GB/s
-SUM 24.51 GB/s
+a10-node1
+Device 0: NVIDIA A10 (00000000:00:04)
+Device 1: NVIDIA A10 (00000000:00:05)
 
-Running host_to_device_memcpy_ce benchmark
-memcpy CE HOST -> GPU 0: 12.85 GB/s
-memcpy CE HOST -> GPU 1: 12.83 GB/s
-memcpy CE HOST -> GPU 2: 12.82 GB/s
-memcpy CE HOST -> GPU 3: 12.84 GB/s
-SUM 12.84 GB/s
+Running host_to_device_memcpy_ce.
+memcpy CE CPU(row) -> GPU(column) bandwidth (GB/s)
+           0         1
+ 0     25.34     25.34
 
-Running device_to_host_memcpy_ce benchmark
-memcpy CE GPU 0 -> HOST: 13.10 GB/s
-memcpy CE GPU 1 -> HOST: 13.08 GB/s
-memcpy CE GPU 2 -> HOST: 13.07 GB/s
-memcpy CE GPU 3 -> HOST: 13.09 GB/s
-SUM 13.09 GB/s
+SUM host_to_device_memcpy_ce 50.69
+COEFFICIENT_OF_VARIATION host_to_device_memcpy_ce 0.000006
+
+Running device_to_host_memcpy_ce.
+memcpy CE CPU(row) <- GPU(column) bandwidth (GB/s)
+           0         1
+ 0     26.34     26.34
+
+SUM device_to_host_memcpy_ce 52.68
+COEFFICIENT_OF_VARIATION device_to_host_memcpy_ce 0.000006
+
+Running host_to_device_bidirectional_memcpy_ce.
+memcpy CE CPU(row) <-> GPU(column) bandwidth (GB/s)
+           0         1
+ 0     22.95     22.93
+
+SUM host_to_device_bidirectional_memcpy_ce 45.88
+COEFFICIENT_OF_VARIATION host_to_device_bidirectional_memcpy_ce 0.000040
+
+Running device_to_host_bidirectional_memcpy_ce.
+memcpy CE CPU(row) <-> GPU(column) bandwidth (GB/s)
+           0         1
+ 0     22.64     22.64
+
+SUM device_to_host_bidirectional_memcpy_ce 45.28
+COEFFICIENT_OF_VARIATION device_to_host_bidirectional_memcpy_ce 0.000018
+
+Waived device_to_device_memcpy_read_ce: no accessible peer GPU pairs (P2P not supported between any devices)
+Waived device_to_device_memcpy_write_ce: no accessible peer GPU pairs (P2P not supported between any devices)
+Waived device_to_device_bidirectional_memcpy_read_ce: no accessible peer GPU pairs (P2P not supported between any devices)
+Waived device_to_device_bidirectional_memcpy_write_ce: no accessible peer GPU pairs (P2P not supported between any devices)
+Running all_to_host_memcpy_ce.
+memcpy CE CPU(row) <- GPU(column) bandwidth (GB/s)
+           0         1
+ 0     26.31     26.30
+
+SUM all_to_host_memcpy_ce 52.61
+COEFFICIENT_OF_VARIATION all_to_host_memcpy_ce 0.000036
+
+Running all_to_host_bidirectional_memcpy_ce.
+memcpy CE CPU(row) <-> GPU(column) bandwidth (GB/s)
+           0         1
+ 0     22.65     22.65
+
+SUM all_to_host_bidirectional_memcpy_ce 45.29
+COEFFICIENT_OF_VARIATION all_to_host_bidirectional_memcpy_ce 0.000040
+
+Running host_to_all_memcpy_ce.
+memcpy CE CPU(row) -> GPU(column) bandwidth (GB/s)
+           0         1
+ 0     25.32     25.32
+
+SUM host_to_all_memcpy_ce 50.64
+COEFFICIENT_OF_VARIATION host_to_all_memcpy_ce 0.000065
+
+Running host_to_all_bidirectional_memcpy_ce.
+memcpy CE CPU(row) <-> GPU(column) bandwidth (GB/s)
+           0         1
+ 0     22.87     22.79
+
+SUM host_to_all_bidirectional_memcpy_ce 45.66
+COEFFICIENT_OF_VARIATION host_to_all_bidirectional_memcpy_ce 0.000568
+
+Waived all_to_one_write_ce: no accessible peer GPU pairs (P2P not supported between any devices)
+Waived all_to_one_read_ce: no accessible peer GPU pairs (P2P not supported between any devices)
+Waived one_to_all_write_ce: no accessible peer GPU pairs (P2P not supported between any devices)
+Waived one_to_all_read_ce: no accessible peer GPU pairs (P2P not supported between any devices)
+Running host_to_device_memcpy_sm.
+memcpy SM CPU(row) -> GPU(column) bandwidth (GB/s)
+           0         1
+ 0     15.07     15.19
+
+SUM host_to_device_memcpy_sm 30.26
+COEFFICIENT_OF_VARIATION host_to_device_memcpy_sm 0.015464
+
+Running device_to_host_memcpy_sm.
+memcpy SM CPU(row) <- GPU(column) bandwidth (GB/s)
+           0         1
+ 0     15.74     15.60
+
+SUM device_to_host_memcpy_sm 31.34
+COEFFICIENT_OF_VARIATION device_to_host_memcpy_sm 0.010923
+
+Running host_to_device_bidirectional_memcpy_sm.
+memcpy SM CPU(row) <-> GPU(column) bandwidth (GB/s)
+           0         1
+ 0     22.51     22.48
+
+SUM host_to_device_bidirectional_memcpy_sm 44.98
+COEFFICIENT_OF_VARIATION host_to_device_bidirectional_memcpy_sm 0.000583
+
+Running device_to_host_bidirectional_memcpy_sm.
+memcpy SM CPU(row) <-> GPU(column) bandwidth (GB/s)
+           0         1
+ 0     22.40     22.36
+
+SUM device_to_host_bidirectional_memcpy_sm 44.76
+COEFFICIENT_OF_VARIATION device_to_host_bidirectional_memcpy_sm 0.000451
+
+Waived device_to_device_memcpy_read_sm: no accessible peer GPU pairs (P2P not supported between any devices)
+Waived device_to_device_memcpy_write_sm: no accessible peer GPU pairs (P2P not supported between any devices)
+Waived device_to_device_bidirectional_memcpy_read_sm: no accessible peer GPU pairs (P2P not supported between any devices)
+Waived device_to_device_bidirectional_memcpy_write_sm: no accessible peer GPU pairs (P2P not supported between any devices)
+Running all_to_host_memcpy_sm.
+memcpy SM CPU(row) <- GPU(column) bandwidth (GB/s)
+           0         1
+ 0     15.64     17.47
+
+SUM all_to_host_memcpy_sm 33.11
+COEFFICIENT_OF_VARIATION all_to_host_memcpy_sm 0.008583
+
+Running all_to_host_bidirectional_memcpy_sm.
+memcpy SM CPU(row) <-> GPU(column) bandwidth (GB/s)
+           0         1
+ 0     22.32     22.33
+
+SUM all_to_host_bidirectional_memcpy_sm 44.65
+COEFFICIENT_OF_VARIATION all_to_host_bidirectional_memcpy_sm 0.000937
+
+Running host_to_all_memcpy_sm.
+memcpy SM CPU(row) -> GPU(column) bandwidth (GB/s)
+           0         1
+ 0     14.90     16.03
+
+SUM host_to_all_memcpy_sm 30.93
+COEFFICIENT_OF_VARIATION host_to_all_memcpy_sm 0.007417
+
+Running host_to_all_bidirectional_memcpy_sm.
+memcpy SM CPU(row) <-> GPU(column) bandwidth (GB/s)
+           0         1
+ 0     22.34     22.54
+
+SUM host_to_all_bidirectional_memcpy_sm 44.88
+COEFFICIENT_OF_VARIATION host_to_all_bidirectional_memcpy_sm 0.000913
+
+Waived all_to_one_write_sm: no accessible peer GPU pairs (P2P not supported between any devices)
+Waived all_to_one_read_sm: no accessible peer GPU pairs (P2P not supported between any devices)
+Waived one_to_all_write_sm: no accessible peer GPU pairs (P2P not supported between any devices)
+Waived one_to_all_read_sm: no accessible peer GPU pairs (P2P not supported between any devices)
+Running host_device_latency_sm.
+memory latency SM CPU(row) <-> GPU(column) (ns)
+           0         1
+ 0    577.78    574.06
+
+SUM host_device_latency_sm 1151.84
+COEFFICIENT_OF_VARIATION host_device_latency_sm 0.008274
+
+Waived device_to_device_latency_sm: no accessible peer GPU pairs (P2P not supported between any devices)
+Waived device_to_device_memcpy_read_tma: no accessible peer GPU pairs (P2P not supported between any devices)
+Waived device_to_device_memcpy_write_tma: no accessible peer GPU pairs (P2P not supported between any devices)
+Waived device_to_device_bidirectional_memcpy_read_tma: no accessible peer GPU pairs (P2P not supported between any devices)
+Waived device_to_device_bidirectional_memcpy_write_tma: no accessible peer GPU pairs (P2P not supported between any devices)
+Running device_local_copy.
+memcpy CE local GPU(column) bandwidth (GB/s)
+           0         1
+ 0    484.92    484.87
+
+SUM device_local_copy 969.78
+COEFFICIENT_OF_VARIATION device_local_copy 0.000299
+
+Running device_local_copy_sm.
+memcpy SM local GPU(column) bandwidth (GB/s)
+           0         1
+ 0    474.61    474.73
+
+SUM device_local_copy_sm 949.34
+COEFFICIENT_OF_VARIATION device_local_copy_sm 0.000921
+
+Running device_local_read_sm.
+memcpy SM local GPU(column) read-only bandwidth (GB/s)
+           0         1
+ 0    504.40    504.13
+
+SUM device_local_read_sm 1008.52
+COEFFICIENT_OF_VARIATION device_local_read_sm 0.000499
+
+Running device_local_write_sm.
+memcpy SM local GPU(column) write-only bandwidth (GB/s)
+           0         1
+ 0    482.52    482.65
+
+SUM device_local_write_sm 965.17
+COEFFICIENT_OF_VARIATION device_local_write_sm 0.000552
+
+Waived device_to_device_latency_tma: no accessible peer GPU pairs (P2P not supported between any devices)
+Waived device_local_copy_tma: TMA requires compute capability 9.0+ (Hopper or later), device 0 has 8.x
+Waived device_to_device_latency_counted: UBLKCP (device-to-device latency) requires compute capability 10.0+ (Blackwell or later), device 0 has 8.x
+NOTE: The reported results may not reflect the full capabilities of the platform.
+Performance can vary with software drivers, hardware clocks, and system topology.

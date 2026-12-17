@@ -54,7 +54,7 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 | rdma | `rdma_read(v4 or v6)`、`rdma_send(v4 or v6)` | 各 rail 的读取或发送带宽；`ib_read_bw`、`ib_send_bw` | 多主机，需合适的 RDMA 设备 |
 | rdma | `gdr_perf(v4 or v6)` | 使用 GPU 内存的各 rail RDMA 写入带宽；`ib_write_bw --use_cuda` | 多主机，需支持 CUDA 的 perftest 和 GPUDirect RDMA |
 
-| diagnostics | `network_config(v4 or v6)`、`network_dns(v4 or v6)`、`network_oci(v4 or v6)` | 所选地址族的 IP 地址、默认路由、DNS 和 OCI HTTPS 检查 | extended；DNS 名称和端点需要配置 |
+| diagnostics | `network_config(v4 or v6)`、`network_oci(v4 or v6)` | 所选地址族的 IP 地址、默认路由和 OCI HTTPS 检查 | extended；端点需要配置 |
 
 ### 存储验证
 

@@ -18,4 +18,4 @@ python3 -m gputest.cli run --sku a10 --level basic --mock
 
 每次运行会在 `results/` 下保存 JSON/Markdown 摘要和命令原始输出。已有结果可使用 `report` 重新生成报告。基线、NCCL 启动参数和故障排查见 `doc/advanced-guide_CN.md`。
 
-网络测试使用相同名称，例如 `network_ping(v4 or v6)`；通过 `--ip-family ipv4` 或 `--ip-family ipv6` 选择地址族，默认 IPv4。请为 ping 和 TCP 路径配置对应的 `family`，并按地址族配置 DNS 和 OCI 端点。
+网络测试使用相同名称，例如 `network_ping(v4 or v6)`；通过 `--ip-family ipv4` 或 `--ip-family ipv6` 选择地址族，默认 IPv4。请为 ping 和 TCP 路径配置对应的 `family`，并按地址族配置 OCI 端点。

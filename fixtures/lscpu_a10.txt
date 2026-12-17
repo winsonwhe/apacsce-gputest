@@ -1,0 +1,6 @@
+Architecture:                            x86_64
+CPU(s):                                  60
+Model name:                              Intel(R) Xeon(R) Platinum 8358 CPU @ 2.60GHz
+Core(s) per socket:                      30
+Socket(s):                               1
+NUMA node(s):                            1

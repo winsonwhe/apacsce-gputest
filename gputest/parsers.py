@@ -324,20 +324,35 @@ def parse_nvbandwidth(text: str, test_name: str) -> dict:
     """Read SUM output and waived tests from nvbandwidth."""
     rows, total, waived_reason = [], None, None
     active = False
+    table_headers = []
     for line in text.splitlines():
         waived = re.match(rf'^Waived\s+{re.escape(test_name)}:\s*(.+)$', line)
         if waived:
             waived_reason = waived[1].strip() or 'nvbandwidth waived the test'
         if line.startswith('Running '):
-            # Older captured output ends in " benchmark".
+            # Older captured output ends in " benchmark"; v0.11 uses a
+            # trailing period and prints a compact matrix below the header.
             active = line in (f'Running {test_name}.', f'Running {test_name} benchmark')
+            table_headers = []
+        header_line = False
+        if active:
+            header = re.match(r'^\s+(\d+(?:\s+\d+)*)\s*$', line)
+            if header:
+                table_headers = header[1].split()
+                header_line = True
         match = re.match(r'SUM\s+(?:(\S+)\s+)?([\d.eE+-]+)(?:\s+GB/s)?\s*$', line)
         if match and (match[1] == test_name or (match[1] is None and active)):
             total = float(match[2])
-        if active:
+        if active and not header_line:
             row = re.match(r'(.+):\s+([\d.]+)\s+GB/s', line)
             if row:
                 rows.append({'label': row[1], 'gbs': float(row[2])})
+            elif table_headers:
+                matrix = re.match(r'^\s*(\d+)\s+((?:[\d.]+\s*)+)$', line)
+                if matrix:
+                    values = matrix[2].split()
+                    rows.extend({'label': f'GPU {gpu}', 'gbs': float(value)}
+                                 for gpu, value in zip(table_headers, values))
     return {'sum_gbs': total, 'rows': rows, 'waived': waived_reason is not None,
             'waived_reason': waived_reason}
 

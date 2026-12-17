@@ -638,9 +638,15 @@ class TestBomInventoryCheck:
         assert result.status == 'SKIP'
         assert 'no BOM configured' in result.message
 
-    def test_unconfigured_a10_reports_virtual_network_adapter(self, tmp_path):
+    def test_a10_bom_reports_virtual_network_adapter(self, tmp_path):
         ctx = _ctx('a10', tmp_path=tmp_path)
         result = run_checks(['bom_nic_inventory'], ctx)[0]
-        assert result.status == 'WARN'
+        assert result.status == 'PASS'
         assert result.metrics['network_adapter_count'] == 1
         assert 'Virtio network device' in result.metrics['network_adapter_models'][0]
+
+    def test_a10_local_storage_bom_expectation(self, tmp_path):
+        ctx = _ctx('a10', tmp_path=tmp_path)
+        result = run_checks(['local_storage'], ctx)[0]
+        assert result.status == 'PASS'
+        assert result.message == '1 local disks, 100 GB per disk, 100 GB total'

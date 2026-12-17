@@ -295,15 +295,16 @@ def existing_report_path(out_dir, extension):
 
 
 def report_commands(result):
-    """Return stress-test command headers without their recorded output."""
+    """Return recorded command headers for reproducibility in reports."""
     return [entry.split('\n', 1)[0] for entry in result.command_outputs
             if isinstance(entry, str) and entry.startswith('# cmd: ')]
 
 
 def report_check_data(result):
     data = {k: v for k, v in vars(result).items() if not k.startswith('_')}
-    if result.name in ('gpu_fryer', 'gpu_burn'):
-        data['command_outputs'] = report_commands(result)
+    # Keep a reproducible command list for every check, including checks that
+    # were skipped before execution (an empty list is meaningful in the report).
+    data['command_outputs'] = report_commands(result)
     return data
 
 
@@ -399,10 +400,11 @@ def write_markdown(results, run_meta, out_dir):
             lines += ['| Metric | Value |', '|---|---|']
             lines += [f'| {_cell(k)} | {_cell(v)} |' for k, v in r.metrics.items()]
             lines.append('')
-        if r.name in ('gpu_fryer', 'gpu_burn') and r.command_outputs:
-            commands = report_commands(r)
-            if commands:
-                lines += ['Commands:', '', '````text', *(c.replace('````', '` ` ` `') for c in commands), '````', '']
+        commands = report_commands(r)
+        command_lines = [c.replace('````', '` ` ` `') for c in commands]
+        if not command_lines:
+            command_lines = ['No command was recorded (the check may have been skipped or stopped before execution).']
+        lines += ['Commands and output:', '', '````text', *command_lines, '````', '']
         if r.raw_output_file:
             raw_path = Path(r.raw_output_file).resolve()
             lines += [f'Raw output: [{raw_path.name}]({os.path.relpath(raw_path, out_dir.resolve())})', '']

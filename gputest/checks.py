@@ -347,16 +347,19 @@ def local_storage(ctx: RunContext) -> Result:
     metrics['disk_capacity_total_gb'] = round(sum(capacities_gb), 2) if capacities_gb else None
     expected_count = bom.get('storage_count', bom.get('nvme_count'))
     expected_capacity_tb = bom.get('storage_capacity_tb', bom.get('nvme_capacity_tb'))
+    expected_capacity_gb = bom.get('storage_capacity_gb')
     if not disks:
         warnings.append('no local block disks found' if lsblk.returncode == 0 else 'lsblk disk query failed')
     if nvme.returncode != 0:
         warnings.append('nvme list command failed; NVMe SMART checks unavailable')
     if expected_count and len(disks) != expected_count:
         issues.append(f'local disks: expected {expected_count}, found {len(disks)}')
-    if expected_capacity_tb and capacities_gb:
-        expected_gb = float(expected_capacity_tb) * 1024
+    if (expected_capacity_tb or expected_capacity_gb) and capacities_gb:
+        expected_gb = (float(expected_capacity_gb) if expected_capacity_gb is not None
+                       else float(expected_capacity_tb) * 1024)
         if any(abs(value - expected_gb) > 25 for value in capacities_gb):
-            issues.append(f'local disk capacity: expected about {expected_capacity_tb} TB per disk, found {capacities_gb} GB')
+            expected_text = f'{expected_capacity_gb:g} GB' if expected_capacity_gb is not None else f'{expected_capacity_tb:g} TB'
+            issues.append(f'local disk capacity: expected about {expected_text} per disk, found {capacities_gb} GB')
     smart_errors, smart_counters_seen = [], False
     for row in nvme_rows:
         smart = _bom_run(ctx, 'nvme', ['smart-log', row['device']], f'nvme_smart_{prefix}.txt', raw)
@@ -369,7 +372,7 @@ def local_storage(ctx: RunContext) -> Result:
         issues.append('NVMe SMART errors: ' + ', '.join(smart_errors))
     elif nvme_rows and not smart_counters_seen:
         warnings.append('NVMe SMART error counters unavailable')
-    if not bom.get('enabled'):
+    if not bom.get('enabled') and not (expected_count or expected_capacity_tb or expected_capacity_gb):
         warnings.append('local storage collected; BOM expectations are not configured')
     status = 'FAIL' if issues else ('WARN' if warnings else 'PASS')
     total_tb = (metrics['disk_capacity_total_gb'] or 0) / 1024
@@ -888,6 +891,11 @@ def nvbandwidth(ctx: RunContext) -> Result:
         parsed = parsers.parse_nvbandwidth(rr.stdout, name)
         value = parsed['sum_gbs']
         metrics[name + '_sum_gbs'] = value
+        # Keep the per-GPU rows from nvbandwidth so reports show the useful
+        # measurements even when another configured test is waived (for
+        # example A10 hosts without GPU P2P).
+        if parsed.get('rows'):
+            metrics[name + '_rows'] = parsed['rows']
         threshold = sku.get('thresholds', {}).get(name)
         if parsed['waived']:
             skipped.append(name)
@@ -905,12 +913,17 @@ def nvbandwidth(ctx: RunContext) -> Result:
         status, message = 'SKIP', 'dry-run'
     elif issues:
         status, message = 'FAIL', '; '.join(issues)
-    elif skipped:
-        status, message = 'SKIP', 'waived tests: ' + ', '.join(skipped)
+    elif skipped and not any(metrics.get(name + '_sum_gbs') is not None for name in names):
+        status, message = 'SKIP', 'all configured tests waived: ' + ', '.join(skipped)
     elif uncalibrated:
         status, message = 'WARN', 'some SUM thresholds unset'
     else:
-        status, message = 'PASS', 'all SUM thresholds met'
+        measured = [f'{name}={metrics[name + "_sum_gbs"]:.2f} GB/s'
+                    for name in names if metrics.get(name + '_sum_gbs') is not None]
+        message = 'measured SUMs: ' + ', '.join(measured) if measured else 'all SUM thresholds met'
+        if skipped:
+            message += '; waived tests: ' + ', '.join(skipped)
+        status = 'PASS'
     return Result('nvbandwidth', status,
                   message,
                   metrics, _raw='\n'.join(raw))

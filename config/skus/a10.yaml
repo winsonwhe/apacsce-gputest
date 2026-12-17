@@ -25,4 +25,12 @@ skus:
     nvlink: false
     arch: x86_64
     bom:
-      enabled: false
+      enabled: true
+      fixture_prefix: a10
+      cpu_sockets: 1
+      cpu_cores_total: 60
+      memory_bytes: 507062624256
+      host_nic_count: 1
+      host_nic_pattern: 'Virtio network device'
+      storage_count: 1
+      storage_capacity_gb: 100

@@ -78,12 +78,10 @@ network:
 ipv4:
   timeout_s: 15
   min_global_addresses: 1
-  dns_names: []
   oci_endpoints: []
 ipv6:
   timeout_s: 15
   min_global_addresses: 1
-  dns_names: []
   # Optional per-profile checks; endpoints and thresholds are deployment-specific.
   oci_endpoints: []
 rdma_perf:
@@ -350,8 +348,10 @@ nvbandwidth:
       - device_to_host_memcpy_ce
       thresholds:
         device_to_device_bidirectional_memcpy_read_ce: 20
-        host_to_device_memcpy_ce: 10
-        device_to_host_memcpy_ce: 10
+        # A10 PCIe host copies are approximately 25 GB/s per GPU on the
+        # supported two-GPU shape; SUM is the aggregate across GPUs.
+        host_to_device_memcpy_ce: 40
+        device_to_host_memcpy_ce: 40
     gb300:
       test_names:
       - device_to_device_bidirectional_memcpy_read_ce
@@ -400,9 +400,10 @@ oca_version:
   timeout_s: 30
   min_version: 1.64.0
 nic_inventory:
-  enabled: false
+  enabled: true
   timeout_s: 30
-  interfaces: []
+  interfaces:
+  - name: ens3
 network_ping:
   enabled: false
   count: 5
@@ -598,7 +599,6 @@ levels:
   - mis_cabling
   - link_flapping
   - network_config
-  - network_dns
   - network_oci
   custom_image_basic: &id007
   - image_inventory
@@ -672,7 +672,6 @@ levels:
   - mis_cabling
   - link_flapping
   - network_config
-  - network_dns
   - network_oci
   basic: *id004
   extended: *id005

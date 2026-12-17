@@ -1,4 +1,4 @@
-"""IP address, DNS and OCI endpoint checks for the selected address family."""
+"""IP address and OCI endpoint checks for the selected address family."""
 
 import ipaddress
 import json
@@ -50,35 +50,6 @@ def network_config(ctx):
     return Result('network_config', 'FAIL' if issues else 'PASS',
                   '; '.join(issues) or f'{family} addresses and default route configured',
                   {'addresses': addresses, 'default_routes': len(routes)}, _raw=raw)
-
-
-@check('network_dns', category='diagnostics')
-def network_dns(ctx):
-    """Resolve configured names for the selected IP family."""
-    family = _family(ctx)
-    cfg = ctx.config.get(family, {})
-    names = cfg.get('dns_names', [])
-    if not names:
-        return Result('network_dns', 'SKIP', f'configure {family}.dns_names')
-    raw, records, issues = [], [], []
-    for name in names:
-        command = [ctx.config['tools'].get('getent', 'getent'), 'ahostsv6' if family == 'ipv6' else 'ahostsv4', name]
-        rr = ctx.run(command, timeout=cfg.get('timeout_s', 15), mock_fixture=f'{family}_getent.txt')
-        raw.append(rr.stdout + rr.stderr)
-        addresses = []
-        for line in rr.stdout.splitlines():
-            try:
-                address = ipaddress.ip_address(line.split()[0])
-                if address.version == (6 if family == 'ipv6' else 4):
-                    addresses.append(str(address))
-            except (ValueError, IndexError):
-                continue
-        if not ctx.dry_run and (rr.returncode or not addresses):
-            issues.append(f'{name}: no {family} DNS result')
-        records.append({'name': name, 'addresses': addresses})
-    return Result('network_dns', 'SKIP' if ctx.dry_run else ('FAIL' if issues else 'PASS'),
-                  'dry-run' if ctx.dry_run else ('; '.join(issues) or f'{family} names resolved'),
-                  {'tests': records}, _raw='\n'.join(raw))
 
 
 @check('network_oci', category='diagnostics')

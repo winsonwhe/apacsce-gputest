@@ -21,13 +21,13 @@ Use `./install.sh --control-plane` on a GPU-less jump host when tools must be bu
 python3 -m gputest.cli list
 
 # Run the Ubuntu baseline matrix without GPU hardware
-python3 -m gputest.cli run --sku a10 --level ubuntu_basic --mock
+python3 -m gputest.cli run --sku a10 --level basic --mock
 
 # Preview the extended matrix without executing workloads or SSH
-python3 -m gputest.cli run --sku gb300 --level ubuntu_extended --dry-run
+python3 -m gputest.cli run --sku gb300 --level extended --dry-run
 
 # Validate standard Ubuntu image
-python3 -m gputest.cli run --sku gb300 --level ubuntu_extended --nodes host1,host2
+python3 -m gputest.cli run --sku gb300 --level extended --nodes host1,host2
 
 # Validate a customer image
 python3 -m gputest.cli run --sku gb300 --level custom_image_extended --nodes host1,host2
@@ -44,16 +44,16 @@ python3 -m gputest.cli run --sku gb300 --level extended --ip-family ipv6 --nodes
 python3 -m gputest.cli run --sku gb300 --tests network_ping,tcp_bandwidth --ip-family ipv4 --dry-run
 ```
 
-Configure `ipv4` or `ipv6` DNS names and OCI endpoints, and enable and configure `network_ping.paths` and `tcp_bandwidth.paths` with their `family` (`ipv4` or `ipv6`). TCP targets need a running iperf3 server. RDMA and NCCL require multiple hosts and family-appropriate network settings; IPv6 uses `rdma_perf.ipv6` and `nccl.ipv6`. Unconfigured optional checks SKIP and unset performance thresholds may WARN. IPv4 is not necessarily supported by an OCI multiplanar fabric; confirm the deployed fabric before selecting it.
+Configure `ipv4` or `ipv6` OCI endpoints, and enable and configure `network_ping.paths` and `tcp_bandwidth.paths` with their `family` (`ipv4` or `ipv6`). TCP targets need a running iperf3 server. RDMA and NCCL require multiple hosts and family-appropriate network settings; IPv6 uses `rdma_perf.ipv6` and `nccl.ipv6`. Unconfigured optional checks SKIP and unset performance thresholds may WARN. IPv4 is not necessarily supported by an OCI multiplanar fabric; confirm the deployed fabric before selecting it.
 
 ## Levels
 
 | Level | Purpose |
 |---|---|
-| `ubuntu_basic` | Handover-manual onboarding checks covering topology, GPU, NUMA, RDMA, NCCL, local storage, bandwidth, stress and DCGM. |
-| `ubuntu_extended` | `ubuntu_basic` plus project-specific BOM, service, kernel, PCIe, NVLink, clock, SSH, RDMA read/send, burn, network diagnostics and IPv6 validation. |
-| `custom_image_basic` | `image_inventory` and `tool_inventory` gates followed by `ubuntu_basic`. |
-| `custom_image_extended` | `image_inventory` and `tool_inventory` gates followed by `ubuntu_extended`. |
+| `basic/ubuntu_basic` | Handover-manual onboarding checks covering topology, GPU, NUMA, RDMA, NCCL, local storage, bandwidth, stress and DCGM. |
+| `extended/ubuntu_extended` | `basic` plus project-specific BOM, service, kernel, PCIe, NVLink, clock, SSH, RDMA read/send, burn, network diagnostics and IPv6 validation. |
+| `custom_image_basic` | `image_inventory` and `tool_inventory` gates followed by `basic`. |
+| `custom_image_extended` | `image_inventory` and `tool_inventory` gates followed by `extended`. |
 
 See [level details](docs/levels.md).
 
@@ -67,7 +67,7 @@ The controller and UI expose the same registry. The UI **Test catalog** groups c
 | Board checks | `nvidia_smi`, `software_versions`, `oca_version`, `numa_topology`, `numa_affinity`, `rdma_iface`, `rdma_link`, `gpu_topology`, `fabricmanager`, `imex`, `ssh_connectivity` |
 | RDMA performance | `rdma_bw(v4 or v6)`, `gpudirect_rdma`, `gdr_perf(v4 or v6)`, `rdma_lat(v4 or v6)`, `rdma_read(v4 or v6)`, `rdma_send(v4 or v6)` |
 | NCCL | `nccl_single_allreduce`, `nccl_single_alltoall`, `nccl_multi_allreduce(v4 or v6)`, `nccl_multi_alltoall(v4 or v6)` |
-| Network | `network_config(v4 or v6)`, `network_dns(v4 or v6)`, `network_oci(v4 or v6)`, `network_ping(v4 or v6)`, `tcp_bandwidth(v4 or v6)` |
+| Network | `network_config(v4 or v6)`, `network_oci(v4 or v6)`, `network_ping(v4 or v6)`, `tcp_bandwidth(v4 or v6)` |
 | GPU and memory | `gpu_fryer`, `nvbandwidth`, `babelstream`, `dcgmi`, `gpu_burn` |
 | Hardware inventory | `cpu_inventory`, `memory_inventory`, `bom_nic_inventory`, `local_storage`, `rack_capacity` |
 | Additional health | `kernel_xid`, `ecc_remap`, `pcie_link`, `nvlink`, `clocks_throttle` |

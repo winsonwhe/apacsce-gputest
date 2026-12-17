@@ -59,7 +59,7 @@ The Category column retains the CLI registry category.
 | Category | Check | Test content | Main command(s) | Target SKUs / conditions |
 |---|---|---|---|---|
 | onboarding | `network_mode` | Detect or confirm the OCI RDMA network mode | `curl -fsSL --max-time <seconds> -H 'Authorization: Bearer Oracle' <IMDS-host-URL>` | All |
-| diagnostics | `network_config(v4 or v6)`, `network_dns(v4 or v6)`, `network_oci(v4 or v6)` | IP address/default route, DNS and OCI HTTPS endpoint checks for the selected family | `ip`, `getent`, `curl` | Extended; DNS names and endpoints require configuration |
+| diagnostics | `network_config(v4 or v6)`, `network_oci(v4 or v6)` | IP address/default route and OCI HTTPS endpoint checks for the selected family | `ip`, `curl` | Extended; endpoints require configuration |
 | diagnostics | `nic_inventory` | NIC carrier, negotiated speed and optional expected LLDP peer | `ethtool <interface>`; optional `lldpcli` | All; enable and configure interfaces; LLDP requires a host agent and switch advertisements |
 | onboarding | `rdma_iface` | Active RDMA devices, netdevs and multiplanar VRF bindings | `rdma link`; `ip -j -d link show` in multiplanar mode | All; requires suitable RDMA devices |
 | onboarding | `rdma_link` | Active RDMA devices and VRF bindings | Same as `rdma_iface` (compatibility alias) | All; requires suitable RDMA devices |

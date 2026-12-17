@@ -137,9 +137,12 @@ def test_babelstream_incompatible_cuda_binary(ctx, monkeypatch):
 def test_nvbandwidth_threshold_and_missing_sum(ctx, monkeypatch):
     ctx.sku = 'a10'
     monkeypatch.setattr(ctx, 'run', lambda *a, **kw: success(fixture('nvbandwidth_a10.txt')))
-    assert checks.nvbandwidth(ctx).status == 'PASS'
+    result = checks.nvbandwidth(ctx)
+    assert result.status == 'PASS'
+    assert 'host_to_device_memcpy_ce=50.69 GB/s' in result.message
+    assert result.metrics['host_to_device_memcpy_ce_rows'][0]['gbs'] == 25.34
     cfg = ctx.config['nvbandwidth']['tests']['a10']
-    cfg['thresholds'][cfg['test_names'][0]] = 100
+    cfg['thresholds']['host_to_device_memcpy_ce'] = 100
     assert checks.nvbandwidth(ctx).status == 'FAIL'
     monkeypatch.setattr(ctx, 'run', lambda *a, **kw: success(''))
     assert checks.nvbandwidth(ctx).status == 'FAIL'
@@ -156,7 +159,7 @@ def test_nvbandwidth_waived_p2p_is_skipped(ctx, monkeypatch):
     monkeypatch.setattr(ctx, 'run', execute)
     result = checks.nvbandwidth(ctx)
     assert result.status == 'SKIP'
-    assert 'waived' in result.message
+    assert 'all configured tests waived' in result.message
     assert 'P2P not supported' in result.metrics[
         'device_to_device_bidirectional_memcpy_read_ce_waived_reason']
 
