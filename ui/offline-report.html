@@ -112,9 +112,18 @@ function environmentSummary(data, escape) {
   const gb = n => Number.isFinite(Number(n)) && Number(n)>0 ? `${(Number(n)/1024**3).toFixed(1)} GiB` : null;
   const gpuNames = unique(gpu.gpu_models || (gpu.gpus || []).map(g => g.name));
   const gpuMemory = unique((gpu.gpus || []).map(g => g.memory_total_mib != null ? `${g.memory_total_mib} MiB` : null));
-  const nicParts = [['RDMA',nic.rdma_nic_count],['Frontend',nic.host_nic_count],['Smart NIC',nic.smart_nic_count]].filter(([,n])=>n!=null).map(([name,n])=>`${name}: ${n}`);
+  const fmtGbps = value => Number.isFinite(Number(value)) ? String(Number(value)) : null;
+  const rdmaPcie = nic.rdma_nic_pcie_generation ? `, PCIe Gen ${nic.rdma_nic_pcie_generation}` : '';
+  const rdmaNic = nic.rdma_nic_count != null ? `${nic.rdma_nic_count} ${fmtGbps(nic.rdma_nic_speed_gbps) ? `${fmtGbps(nic.rdma_nic_speed_gbps)} Gb/s ` : ''}${nic.rdma_nic_model || 'RDMA'} NICs${rdmaPcie}${nic.rdma_nic_per_gpu ? ', one per GPU' : ''}${fmtGbps(nic.rdma_nic_aggregate_gbps) ? `, ${(nic.rdma_nic_aggregate_gbps / 1000).toFixed(2).replace(/\.00$/, '')} Tb/s aggregate RDMA bandwidth per host` : ''}` : null;
+  const frontendNic = nic.host_nic_count != null ? `${nic.host_nic_count} ${fmtGbps(nic.host_nic_speed_gbps) ? `${fmtGbps(nic.host_nic_speed_gbps)} Gb/s ` : ''}${nic.host_nic_model || 'frontend network'} connections` : null;
+  const smartNic = nic.smart_nic_count != null ? `${nic.smart_nic_count} ${fmtGbps(nic.smart_nic_speed_gbps) ? `${fmtGbps(nic.smart_nic_speed_gbps)} Gb/s ` : ''}${nic.smart_nic_model || 'Smart NIC'}s` : null;
+  const nicParts = [rdmaNic, frontendNic, smartNic].filter(Boolean);
+  const nvmeCapacity = Number(disk.nvme_capacity_per_disk_tb);
+  const nvmeTotal = Number(disk.nvme_capacity_total_tb);
+  const fmtTb = value => Number.isFinite(value) ? String(Number(value.toFixed(2))) : null;
+  const nvmeSummary = disk.nvme_count != null ? `${disk.nvme_count} NVMe disks${fmtTb(nvmeCapacity) ? `, ${fmtTb(nvmeCapacity)} TB per disk${fmtTb(nvmeTotal) ? `, ${fmtTb(nvmeTotal)} TB total` : ''}` : ''}` : null;
   const groups = [
-    ['Hardware Specifications', [['CPU', cpu.model], ['CPU topology', cpu.logical_cpus != null ? `${cpu.logical_cpus} logical CPUs${cpu.sockets != null ? ` · ${cpu.sockets} sockets` : ''}` : null], ['System memory', gb(memory.total_bytes)], ['GPU', gpuNames ? `${gpu.gpu_count != null ? gpu.gpu_count+' × ' : ''}${gpuNames}` : null], ['GPU memory', gpuMemory || null], ['Network adapters', nicParts.join(' · ') || null], ['NVMe', disk.nvme_count != null ? `${disk.nvme_count} drives${disk.models?.length ? ' · '+unique(disk.models) : ''}` : null]]],
+    ['Hardware Specifications', [['CPU', cpu.model], ['CPU topology', cpu.logical_cpus != null ? `${cpu.logical_cpus} logical CPUs${cpu.sockets != null ? ` · ${cpu.sockets} sockets` : ''}` : null], ['System memory', gb(memory.total_bytes)], ['GPU', gpuNames ? `${gpu.gpu_count != null ? gpu.gpu_count+' × ' : ''}${gpuNames}` : null], ['GPU memory', gpuMemory || null], ['Network adapters', nicParts.join(' · ') || null], ['NVMe', nvmeSummary]]],
     ['Operating Systems', [['Operating system', os.pretty_name || os.id], ['Kernel', value('kernel')]]],
     ['Software Versions', [['NVIDIA driver', unique(gpu.driver_versions) || null], ['CUDA compiler', cuda], ['OFED', ofed], ['DCGM', dcgm], ['Fabric Manager', fabric], ['NCCL package', value('nccl_package')]]]
   ];

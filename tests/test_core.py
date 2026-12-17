@@ -84,6 +84,10 @@ def test_parse_bom_inventory_inputs():
     assert lscpu['cpus'] == 144
     assert parsers.parse_free_bytes((FIXTURE_DIR / 'free_gb300.txt').read_text()) == 1099511627776
     assert len(parsers.parse_pci_devices((FIXTURE_DIR / 'lspci_gb300.txt').read_text())) == 8
+    links = parsers.parse_pci_link_capabilities((FIXTURE_DIR / 'lspci_vv_gb300.txt').read_text())
+    assert len(links) == 8
+    assert links[0]['cap_generation'] == 6
+    assert links[0]['sta_generation'] == 6
     assert len(parsers.parse_nvme_list((FIXTURE_DIR / 'nvme_gb300.txt').read_text())) == 4
     assert len(parsers.parse_lsblk_nvme((FIXTURE_DIR / 'lsblk_gb300.txt').read_text())) == 4
     smart = parsers.parse_nvme_smart_log((FIXTURE_DIR / 'nvme_smart_gb300.txt').read_text())
@@ -608,6 +612,12 @@ class TestBomInventoryCheck:
         assert result.status == 'PASS'
         assert result.metrics['cpu']['sockets'] == 2
         assert result.metrics['rdma_nic_count'] == 4
+        assert result.metrics['rdma_nic_speed_gbps'] == 800
+        assert result.metrics['rdma_nic_aggregate_gbps'] == 3200
+        assert result.metrics['rdma_nic_per_gpu'] is True
+        assert result.metrics['rdma_nic_pcie_generation'] == 6
+        assert result.metrics['host_nic_speed_gbps'] == 200
+        assert result.metrics['host_nic_aggregate_gbps'] == 400
         assert result.metrics['nvme_count'] == 4
 
     def test_split_bom_checks(self, tmp_path):
@@ -618,6 +628,9 @@ class TestBomInventoryCheck:
         assert all(results[name].status == 'PASS' for name in results)
         assert results['local_nvme'].metrics['nvme_count'] == 4
         assert results['local_nvme'].metrics['lsblk_count'] == 4
+        assert results['local_nvme'].metrics['nvme_capacity_per_disk_tb'] == 7.68
+        assert results['local_nvme'].metrics['nvme_capacity_total_tb'] == 30.72
+        assert results['local_nvme'].message == '4 NVMe disks, 7.68 TB per disk, 30.72 TB total'
 
     def test_unconfigured_sku_skips(self, tmp_path):
         ctx = _ctx('a10', tmp_path=tmp_path)

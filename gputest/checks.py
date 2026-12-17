@@ -268,6 +268,15 @@ def bom_nic_inventory(ctx: RunContext) -> Result:
                       else 'PCI inventory unavailable; BOM expectations are not configured',
                       _raw=''.join(raw))
     issues, metrics = [], {'pci_device_count': len(devices)}
+    link_rr = _bom_run(ctx, 'lspci', ['-D', '-vv'], f"lspci_vv_{bom.get('fixture_prefix', ctx.sku)}.txt", raw)
+    links = parsers.parse_pci_link_capabilities(link_rr.stdout) if link_rr.returncode == 0 else []
+    if links:
+        metrics['pcie_links'] = links
+        generations = sorted({item['cap_generation'] for item in links if item.get('cap_generation')})
+        if generations:
+            metrics['pcie_capability_generations'] = generations
+            if len(generations) == 1:
+                metrics['pcie_capability_generation'] = generations[0]
     for key, label in (('rdma_nic', 'CX8 RDMA NIC'), ('host_nic', 'CX7 host NIC'), ('smart_nic', 'BlueField-3 Smart NIC')):
         pattern, expected = bom.get(f'{key}_pattern'), bom.get(f'{key}_count')
         count = sum(pattern.lower() in line.lower() for line in devices) if pattern else None
@@ -280,6 +289,20 @@ def bom_nic_inventory(ctx: RunContext) -> Result:
             metrics[f'{key}_speed_matches'] = matches
             if matches != count:
                 issues.append(f'{label}: expected {speed} Gb/s on {count} device(s), found {matches}')
+        if count is not None and speed:
+            metrics[f'{key}_model'] = pattern
+            metrics[f'{key}_speed_gbps'] = speed
+            metrics[f'{key}_aggregate_gbps'] = count * speed
+    rdma_count = metrics.get('rdma_nic_count')
+    rdma_speed = metrics.get('rdma_nic_speed_gbps')
+    if rdma_count is not None and rdma_speed:
+        metrics['rdma_nic_per_gpu'] = rdma_count == ctx.sku_config().get('gpu_count')
+        rdma_addresses = {line.split()[0] for line in devices
+                          if bom.get('rdma_nic_pattern', '').lower() in line.lower()}
+        rdma_links = [item for item in links if item.get('address') in rdma_addresses]
+        rdma_generations = sorted({item['cap_generation'] for item in rdma_links if item.get('cap_generation')})
+        if len(rdma_generations) == 1:
+            metrics['rdma_nic_pcie_generation'] = rdma_generations[0]
     if not bom.get('enabled'):
         return Result('bom_nic_inventory', 'WARN',
                       'NIC inventory collected; BOM expectations are not configured',
@@ -310,10 +333,14 @@ def local_nvme(ctx: RunContext) -> Result:
         if match:
             capacities.append(float(match[1]))
     metrics['nvme_capacity_tb'] = capacities
+    if capacities:
+        per_disk = round(sum(capacities) / len(capacities), 2)
+        total_capacity = round(sum(capacities), 2)
+        metrics['nvme_capacity_per_disk_tb'] = per_disk
+        metrics['nvme_capacity_total_tb'] = total_capacity
     if expected_capacity and rows and (not capacities or any(abs(v - expected_capacity) > 0.2 for v in capacities)):
         issues.append(f'NVMe capacity: expected about {expected_capacity} TB per drive, found {capacities}')
     if block_rows:
-        metrics['models'] = [r['model'] for r in block_rows]
         if expected_count and len(block_rows) != expected_count:
             issues.append(f'lsblk NVMe devices: expected {expected_count}, found {len(block_rows)}')
         incomplete = [r['device'] for r in block_rows if not r.get('model') or not r.get('size') or not r.get('type')]
@@ -343,7 +370,14 @@ def local_nvme(ctx: RunContext) -> Result:
     if not bom.get('enabled'):
         warnings.append('NVMe inventory collected; BOM expectations are not configured')
     status = 'FAIL' if issues else ('WARN' if warnings else 'PASS')
-    return Result('local_nvme', status, '; '.join(issues + warnings) or 'Local NVMe inventory and health checks passed', metrics, _raw=''.join(raw))
+    if capacities:
+        summary = (f'{len(rows)} NVMe disks, {per_disk:g} TB per disk, '
+                   f'{total_capacity:g} TB total')
+    else:
+        summary = f'{len(rows)} NVMe disks'
+    details = '; '.join(issues + warnings)
+    return Result('local_nvme', status, f'{summary}; {details}' if details else summary,
+                  metrics, _raw=''.join(raw))
 
 
 @check('rack_capacity', category='onboarding')

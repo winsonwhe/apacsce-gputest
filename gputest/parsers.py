@@ -230,6 +230,31 @@ def parse_pci_devices(text: str) -> list[str]:
     return [line.strip() for line in text.splitlines() if line.strip()]
 
 
+def parse_pci_link_capabilities(text: str) -> list[dict]:
+    """Parse PCIe link capability/status blocks from ``lspci -D -vv``."""
+    speed_to_gen = {2.5: 1, 5.0: 2, 8.0: 3, 16.0: 4, 32.0: 5, 64.0: 6}
+    records, current = [], None
+    for line in text.splitlines():
+        header = re.match(r'^([0-9a-fA-F:.]+)\s+(.+)$', line)
+        if header and not line.startswith((' ', '\t')):
+            if current:
+                records.append(current)
+            current = {'address': header.group(1), 'description': header.group(2).strip()}
+            continue
+        if current is None:
+            continue
+        match = re.search(r'^(?:\s*)Lnk(Cap|Sta):.*?Speed\s+([\d.]+)GT/s(?:\s*\([^)]*\))?,\s*Width\s+x(\d+)', line)
+        if not match:
+            continue
+        kind, speed, width = match.group(1), float(match.group(2)), int(match.group(3))
+        current[f'{kind.lower()}_speed_gtps'] = speed
+        current[f'{kind.lower()}_width'] = width
+        current[f'{kind.lower()}_generation'] = speed_to_gen.get(speed)
+    if current:
+        records.append(current)
+    return records
+
+
 def parse_nvme_list(text: str) -> list[dict]:
     """Parse nvme-cli table rows into device and raw capacity fields."""
     rows = []
