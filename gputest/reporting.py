@@ -11,6 +11,8 @@ import tempfile
 import textwrap
 from pathlib import Path
 
+STATUS_COLORS = {'PASS': '32', 'WARN': '33', 'FAIL': '31', 'SKIP': '90'}
+
 
 def annotate(result, ctx):
     """Keep provenance next to the limits actually configured for each check."""
@@ -204,11 +206,11 @@ def apply_baseline(results, ctx):
 
 
 def print_summary(results):
-    colors = {'PASS': '32', 'WARN': '33', 'FAIL': '31', 'SKIP': '90'}
     for result in results:
         text = f'[{result.status}] {result.name:<24} {textwrap.shorten(result.message, width=150)}'
-        print(f'\033[{colors[result.status]}m{text}\033[0m' if sys.stdout.isatty() else text)
-    print(' | '.join(f'{sum(r.status == s for r in results)} {s}' for s in colors))
+        print(f'\033[{STATUS_COLORS[result.status]}m{text}\033[0m'
+              if sys.stdout.isatty() else text)
+    print(' | '.join(f'{sum(r.status == s for r in results)} {s}' for s in STATUS_COLORS))
 
 
 def collect_environment(ctx, results):

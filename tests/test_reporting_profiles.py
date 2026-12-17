@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from gputest import multihost_checks
-from gputest.cli import build_parser, cmd_report, cmd_run
+from gputest.cli import _format_progress_result, build_parser, cmd_report, cmd_run
 from gputest.core import (
     Result,
     RunContext,
@@ -180,6 +180,16 @@ def test_run_checks_emits_progress_events(tmp_path):
     assert [event['completed'] for event in events] == [0, 0, 1]
     assert events[1]['current'] == 'nvidia_smi'
     assert events[-1]['checks'][0]['name'] == 'nvidia_smi'
+
+
+def test_progress_status_colors_only_interactive(monkeypatch):
+    monkeypatch.setattr('sys.stdout.isatty', lambda: True)
+    assert '\033[32mline\033[0m' == _format_progress_result('PASS', 'line')
+    assert '\033[31mline\033[0m' == _format_progress_result('FAIL', 'line')
+    assert '\033[33mline\033[0m' == _format_progress_result('WARN', 'line')
+    assert '\033[90mline\033[0m' == _format_progress_result('SKIP', 'line')
+    monkeypatch.setattr('sys.stdout.isatty', lambda: False)
+    assert _format_progress_result('PASS', 'line') == 'line'
 
 
 def test_cli_displays_relative_report_paths(tmp_path, monkeypatch, capsys):

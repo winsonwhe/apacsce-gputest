@@ -549,6 +549,10 @@ class TestConfig:
         cfg = load_config(CONFIG_PATH)
         a10_nb = cfg["nvbandwidth"]["tests"]["a10"]
         assert "device_to_device_bidirectional_memcpy_read_ce" in a10_nb["test_names"]
+        assert a10_nb["test_names"] == [
+            "device_to_device_bidirectional_memcpy_read_ce",
+            "host_to_device_memcpy_ce",
+        ]
         assert a10_nb["thresholds"]["device_to_device_bidirectional_memcpy_read_ce"] == 20
 
     def test_babelstream_config(self):

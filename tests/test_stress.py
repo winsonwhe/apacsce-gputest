@@ -52,6 +52,16 @@ def test_named_nvbandwidth_sum():
                                      'first')['sum_gbs'] is None
 
 
+def test_nvbandwidth_bidirectional_total_fallback():
+    text = """Running device_to_device_bidirectional_memcpy_read_ce.\n
+SUM device_to_device_bidirectional_memcpy_read_ce_read1 228.26\n
+SUM device_to_device_bidirectional_memcpy_read_ce_read2 228.12\n
+SUM device_to_device_bidirectional_memcpy_read_ce_total 456.38\n"""
+    parsed = parsers.parse_nvbandwidth(
+        text, 'device_to_device_bidirectional_memcpy_read_ce')
+    assert parsed['sum_gbs'] == pytest.approx(456.38)
+
+
 def test_native_dcgm():
     result = parsers.parse_dcgmi_json(fixture('dcgmi_native.json'))
     assert result['status'] == 'FAIL'

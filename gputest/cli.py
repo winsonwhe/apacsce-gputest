@@ -27,10 +27,17 @@ from gputest.core import (
     write_markdown,
     write_pdf,
 )
+from gputest.reporting import STATUS_COLORS
 
 # ---------------------------------------------------------------------------
 # helpers
 # ---------------------------------------------------------------------------
+
+def _format_progress_result(status: str, text: str) -> str:
+    status = str(status).upper()
+    if not sys.stdout.isatty() or status not in STATUS_COLORS:
+        return text
+    return f"\033[{STATUS_COLORS[status]}m{text}\033[0m"
 
 def _node_selection(args, *, required=False):
     """Read SSH targets from repeated options and a plain-text host file."""
@@ -174,8 +181,9 @@ def cmd_run(args, config: dict) -> None:
         if payload.get('checks'):
             latest = payload['checks'][-1]
             duration = latest.get('duration_s', 0.0)
-            print(f"[progress] {completed}/{total}  {latest['name']}: "
-                  f"{latest['status']} ({duration:.1f}s)", flush=True)
+            line = (f"[progress] {completed}/{total}  {latest['name']}: "
+                    f"{latest['status']} ({duration:.1f}s)")
+            print(_format_progress_result(latest['status'], line), flush=True)
         else:
             print(f"[progress] 0/{total}  starting", flush=True)
 

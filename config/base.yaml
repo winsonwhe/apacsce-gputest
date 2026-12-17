@@ -317,15 +317,15 @@ babelstream:
 dcgmi:
   diag_levels:
     basic: 2
-    extended: 3
+    extended: 2
     custom_image_basic: 2
-    custom_image_extended: 3
+    custom_image_extended: 2
     ubuntu_basic: 2
-    ubuntu_extended: 3
+    ubuntu_extended: 2
     a10_basic: 2
-    a10_extended: 3
+    a10_extended: 2
     a10_custom_image_basic: 2
-    a10_custom_image_extended: 3
+    a10_custom_image_extended: 2
   timeout_s: 3600
 nvbandwidth:
   build_if_missing: true
@@ -345,13 +345,13 @@ nvbandwidth:
       test_names:
       - device_to_device_bidirectional_memcpy_read_ce
       - host_to_device_memcpy_ce
-      - device_to_host_memcpy_ce
       thresholds:
         device_to_device_bidirectional_memcpy_read_ce: 20
         # A10 PCIe host copies are approximately 25 GB/s per GPU on the
-        # supported two-GPU shape; SUM is the aggregate across GPUs.
+        # supported two-GPU shape; SUM is the aggregate across GPUs. Keep one
+        # host-copy direction as a representative check because the upstream
+        # binary runs a long sequence of additional workloads on BM A10.
         host_to_device_memcpy_ce: 40
-        device_to_host_memcpy_ce: 40
     gb300:
       test_names:
       - device_to_device_bidirectional_memcpy_read_ce

@@ -322,7 +322,7 @@ def parse_nvme_smart_log(text: str) -> dict:
 
 def parse_nvbandwidth(text: str, test_name: str) -> dict:
     """Read SUM output and waived tests from nvbandwidth."""
-    rows, total, waived_reason = [], None, None
+    rows, total, aggregate_total, waived_reason = [], None, None, None
     active = False
     table_headers = []
     for line in text.splitlines():
@@ -343,6 +343,11 @@ def parse_nvbandwidth(text: str, test_name: str) -> dict:
         match = re.match(r'SUM\s+(?:(\S+)\s+)?([\d.eE+-]+)(?:\s+GB/s)?\s*$', line)
         if match and (match[1] == test_name or (match[1] is None and active)):
             total = float(match[2])
+        # nvbandwidth v1.0 emits two component SUMs and a final aggregate
+        # for bidirectional GPU-to-GPU tests, e.g. ``<name>_total``.  The
+        # aggregate is the value that represents the requested test.
+        if match and match[1] == f'{test_name}_total':
+            aggregate_total = float(match[2])
         if active and not header_line:
             row = re.match(r'(.+):\s+([\d.]+)\s+GB/s', line)
             if row:
@@ -353,7 +358,8 @@ def parse_nvbandwidth(text: str, test_name: str) -> dict:
                     values = matrix[2].split()
                     rows.extend({'label': f'GPU {gpu}', 'gbs': float(value)}
                                  for gpu, value in zip(table_headers, values))
-    return {'sum_gbs': total, 'rows': rows, 'waived': waived_reason is not None,
+    return {'sum_gbs': total if total is not None else aggregate_total,
+            'rows': rows, 'waived': waived_reason is not None,
             'waived_reason': waived_reason}
 
 
