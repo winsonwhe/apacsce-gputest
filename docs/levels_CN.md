@@ -4,10 +4,10 @@
 
 | 级别 | 包含内容 | 用途 |
 |---|---|---|
-| `ubuntu_basic` | 与 GB300 多平面和单平面交付手册对齐的 onboarding 检查：拓扑、GPU、NUMA、RDMA、NCCL(单节点 or 单rack多节点)、本地存储、GPU 带宽、压力和 DCGM | 手册对齐的主机交付验证 |
-| `ubuntu_extended` | 在 `ubuntu_basic` 上增加项目专用 BOM、服务、内核、PCIe、NVLink、时钟、SSH、RDMA read/send、burn、网络诊断和 IPv6 验证，NCCL(跨节点 or 跨rack) | 更深入的主机和 fabric 验证 |
-| `custom_image_basic` | `image_inventory`、`tool_inventory` 镜像门禁，加 `ubuntu_basic` | 客户镜像门禁和基线验证 |
-| `custom_image_extended` | `image_inventory`、`tool_inventory` 镜像门禁，加 `ubuntu_extended` | 客户镜像门禁和扩展验证 |
+| `basic` / `ubuntu_basic` | 与交付手册对齐的 onboarding 检查：拓扑、GPU、NUMA、RDMA、NCCL(单节点 or 单rack多节点)、本地存储、GPU 带宽、压力和 DCGM | 手册对齐的主机交付验证 |
+| `extended` / `ubuntu_extended` | 在 `basic` 上增加项目专用 BOM、服务、内核、PCIe、NVLink、时钟、SSH、RDMA read/send、burn、网络诊断和 IPv6 验证，NCCL(跨节点 or 跨rack) | 更深入的主机和 fabric 验证 |
+| `custom_image_basic` | `image_inventory`、`tool_inventory` 镜像门禁，加 `basic` | 客户镜像和镜像中工具基线验证 |
+| `custom_image_extended` | `image_inventory`、`tool_inventory` 镜像门禁，加 `extended` | 客户镜像和镜像中工具验证 |
 
 `basic` 是 `ubuntu_basic` 的别名，`extended` 是 `ubuntu_extended` 的别名。
 
