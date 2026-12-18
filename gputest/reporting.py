@@ -223,6 +223,7 @@ def collect_environment(ctx, results):
         'kernel': ([tools.get('uname', 'uname'), '-srmo'], 'environment_uname.txt'),
         'cpu': ([tools['lscpu']], 'lscpu_gb300.txt'),
         'memory': ([tools['free'], '-b'], 'free_gb300.txt'),
+        'interfaces': ([tools.get('ip', 'ip'), '-j', 'link', 'show'], 'environment_interfaces.json'),
     }
     inventory_checks = ('nvidia_smi', 'software_versions', 'numa_topology', 'cpu_inventory',
                         'memory_inventory', 'bom_nic_inventory', 'local_storage', 'rdma_iface',
@@ -248,11 +249,28 @@ def collect_environment(ctx, results):
                              'cores_per_socket': cpu['cores_per_socket']}
                 elif name == 'memory':
                     value = {'total_bytes': parsers.parse_free_bytes(rr.stdout)}
+                elif name == 'interfaces':
+                    try:
+                        links = json.loads(rr.stdout or '[]')
+                    except (TypeError, ValueError):
+                        links = []
+                    value = [link.get('ifname') for link in links
+                             if link.get('ifname') and link.get('ifname') != 'lo']
                 else:
                     value = rr.stdout.strip()
                 system[name] = {'status': 'collected', 'value': value} if value and (
                     not isinstance(value, dict) or any(v is not None for v in value.values())) else {
                         'status': 'unavailable', 'reason': 'no recognizable output'}
+        interface_entry = system.get('interfaces', {})
+        interface_names = interface_entry.get('value', []) if interface_entry.get('status') == 'collected' else []
+        nic_firmware = []
+        for interface in interface_names:
+            rr = ctx.run([tools['ethtool'], '-i', interface], node=node if ctx.nodes else None,
+                         timeout=30, mock_fixture='ethtool_info.txt')
+            if rr.returncode == 0:
+                nic_firmware.append({'interface': interface, **parsers.parse_ethtool_info(rr.stdout)})
+        system['nic_firmware'] = ({'status': 'collected', 'value': nic_firmware}
+                                  if nic_firmware else {'status': 'unavailable', 'reason': 'NIC firmware unavailable'})
         # Package-manager version is informational; it may differ from the library loaded by a job.
         version_attempts = [([tools['dpkg_query'], '-W', '-f=${Version}', 'libnccl2'], 'environment_nccl.txt'),
                             ([tools['rpm'], '-q', '--qf', '%{VERSION}-%{RELEASE}', 'libnccl'], 'environment_nccl.txt')]

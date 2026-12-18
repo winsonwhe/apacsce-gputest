@@ -584,6 +584,16 @@ def parse_ethtool_link(text: str) -> dict:
             'link': link.group(1).lower() if link else None}
 
 
+def parse_ethtool_info(text: str) -> dict:
+    """Read driver and firmware fields from ``ethtool -i`` output."""
+    fields = {}
+    for line in text.splitlines():
+        key, separator, value = line.partition(':')
+        if separator and key.strip() in {'driver', 'version', 'firmware-version', 'bus-info'}:
+            fields[key.strip().replace('-', '_')] = value.strip() or None
+    return fields
+
+
 def parse_lldp_peer(text: str) -> dict:
     """Read lldpcli keyvalue peer fields, keeping multiple advertised peers."""
     fields = [line.split('=', 1) for line in text.splitlines() if '=' in line]

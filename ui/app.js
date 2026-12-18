@@ -251,7 +251,8 @@ function environmentSummary(data, escape) {
   const metrics = key => checks[key]?.metrics || {};
   const cpu = value('cpu') || {}, memory = value('memory') || {}, os = value('os') || {};
   const gpu = metrics('nvidia_smi'), nic = metrics('bom_nic_inventory'), disk = metrics('local_storage');
-  const versions = metrics('software_versions').versions || {};
+  const software = metrics('software_versions');
+  const versions = software.versions || {};
   const unique = values => [...new Set((values || []).filter(v => v !== null && v !== undefined && v !== ''))].join(', ');
   const versionOutput = name => Object.entries(versions).find(([key]) => key.split('/').pop() === name)?.[1];
   const version = (text, pattern) => text ? (String(text).match(pattern)?.[1] || null) : null;
@@ -259,6 +260,8 @@ function environmentSummary(data, escape) {
   const ofed = version(versionOutput('ofed_info'), /(?:OFED[-\s]*)([\d.\-]+)/i);
   const dcgm = version(versionOutput('dcgmi'), /(?:version\s*[: ]\s*)([\d.]+)/i);
   const fabric = version(versionOutput('nvidia-fabricmanager'), /(?:version\s*[: ]\s*)([\d.]+)/i);
+  const vbios = unique(software.vbios_versions);
+  const nicFirmware = (data.system?.nic_firmware?.value || []).map(item => item.firmware_version ? `${item.interface}: ${item.firmware_version}` : null).filter(Boolean).join(', ');
   const gb = n => Number.isFinite(Number(n)) && Number(n)>0 ? `${(Number(n)/1024**3).toFixed(1)} GiB` : null;
   const gpuNames = unique(gpu.gpu_models || (gpu.gpus || []).map(g => g.name));
   const gpuMemory = unique((gpu.gpus || []).map(g => g.memory_total_mib != null ? `${g.memory_total_mib} MiB` : null));
@@ -275,7 +278,7 @@ function environmentSummary(data, escape) {
   const groups = [
     ['Hardware Specifications', [['CPU', cpu.model], ['CPU topology', cpu.logical_cpus != null ? `${cpu.logical_cpus} logical CPUs${cpu.sockets != null ? ` · ${cpu.sockets} sockets` : ''}` : null], ['System memory', gb(memory.total_bytes)], ['GPU', gpuNames ? `${gpu.gpu_count != null ? gpu.gpu_count+' × ' : ''}${gpuNames}` : null], ['GPU memory', gpuMemory || null], ['Network adapters', nicParts.join(' · ') || null], ['Local storage', diskSummary]]],
     ['Operating Systems', [['Operating system', os.pretty_name || os.id], ['Kernel', value('kernel')]]],
-    ['Software Versions', [['NVIDIA driver', unique(gpu.driver_versions) || null], ['CUDA compiler', cuda], ['OFED', ofed], ['DCGM', dcgm], ['Fabric Manager', fabric], ['NCCL package', value('nccl_package')]]]
+    ['Software Versions', [['NVIDIA driver', unique(gpu.driver_versions) || unique(software.driver_versions) || null], ['VBIOS', vbios || null], ['CUDA compiler', cuda], ['OFED', ofed], ['DCGM', dcgm], ['Fabric Manager', fabric], ['NCCL package', value('nccl_package')], ['NIC firmware', nicFirmware || null]]]
   ];
   return groups.map(([title,rows])=>`<section class="environment-group"><h4>${escape(title)}</h4><dl>${rows.map(([label,item])=>`<div><dt>${escape(label)}</dt><dd>${escape(item ?? 'Not available')}</dd></div>`).join('')}</dl></section>`).join('');
 }

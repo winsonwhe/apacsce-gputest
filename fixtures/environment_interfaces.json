@@ -1,0 +1,5 @@
+[
+  {"ifindex": 1, "ifname": "lo", "flags": ["LOOPBACK", "UP", "LOWER_UP"], "mtu": 65536, "operstate": "UNKNOWN", "address": "00:00:00:00:00:00"},
+  {"ifindex": 2, "ifname": "ens300np0", "flags": ["BROADCAST", "UP", "LOWER_UP"], "mtu": 1500, "operstate": "UP", "address": "b8:3f:d2:c3:3a:b4"},
+  {"ifindex": 3, "ifname": "ens340np1", "flags": ["BROADCAST", "MULTICAST"], "mtu": 1500, "operstate": "DOWN", "address": "b8:3f:d2:c3:3a:b7"}
+]

@@ -658,10 +658,22 @@ def software_versions(ctx: RunContext) -> Result:
             missing.append(cmd[0]); continue
         if rr.returncode == 0:
             versions[cmd[0]] = rr.stdout.strip()
+    vbios_versions, driver_versions = [], []
+    nvidia_output = versions.get(ctx.config['tools']['nvidia_smi'], '')
+    for line in nvidia_output.splitlines():
+        fields = [part.strip() for part in line.split(',', 1)]
+        if len(fields) == 2:
+            if fields[0]:
+                driver_versions.append(fields[0])
+            if fields[1]:
+                vbios_versions.append(fields[1])
+    metrics = {'versions': versions, 'unavailable': missing,
+               'driver_versions': sorted(set(driver_versions)),
+               'vbios_versions': sorted(set(vbios_versions))}
     status = 'WARN' if missing else 'PASS'
     return Result('software_versions', status,
                   ('unavailable: ' + ', '.join(missing)) if missing else 'version inventory collected',
-                  {'versions': versions, 'unavailable': missing}, _raw='\n'.join(raw))
+                  metrics, _raw='\n'.join(raw))
 
 
 @check('gpudirect_rdma', category='rdma')
