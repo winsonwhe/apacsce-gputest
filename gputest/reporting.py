@@ -420,7 +420,7 @@ def write_markdown(results, run_meta, out_dir):
         command_lines = [c.replace('````', '` ` ` `') for c in commands]
         if not command_lines:
             command_lines = ['No command was recorded (the check may have been skipped or stopped before execution).']
-        lines += ['Commands and output:', '', '````text', *command_lines, '````', '']
+        lines += ['Commands run:', '', '````text', *command_lines, '````', '']
         if r.raw_output_file:
             raw_path = Path(r.raw_output_file).resolve()
             lines += [f'Raw output: [{raw_path.name}]({os.path.relpath(raw_path, out_dir.resolve())})', '']

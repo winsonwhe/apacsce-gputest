@@ -217,15 +217,19 @@ function renderResults(checks, jobStatus) {
         const names=g.nodes.length>8?`${g.nodes.length} nodes` : g.nodes.join(', ');
         const nodeList=g.nodes.length>8?`<details class="node-name-list"><summary>Show node names</summary><p>${escapeHtml(g.nodes.join(', '))}</p></details>`:'';
         const payload={metrics:g.payload.metrics,thresholds:g.payload.thresholds,hints:g.payload.hints};
-        return `<section class="node-outcome"><h4><span class="status-pill ${escapeHtml(String(g.payload.status||'').toLowerCase())}">${escapeHtml(g.payload.status||'')}</span> ${escapeHtml(names)}</h4><p>${escapeHtml(g.payload.message||'')}</p>${nodeList}<pre>${escapeHtml(JSON.stringify(payload,null,2))}</pre></section>`;
+        return `<section class="node-outcome"><h4><span class="status-pill ${escapeHtml(String(g.payload.status||'').toLowerCase())}">${escapeHtml(g.payload.status||'')}</span> ${escapeHtml(names)}</h4><p>${escapeHtml(g.payload.message||'')}</p>${nodeList}<details open><summary>Metrics</summary><pre>${escapeHtml(JSON.stringify(payload.metrics||{},null,2))}</pre></details><details open><summary>Thresholds</summary><pre>${escapeHtml(JSON.stringify(payload.thresholds||[],null,2))}</pre></details>${payload.hints?.length?`<details open><summary>Troubleshooting</summary><pre>${escapeHtml(JSON.stringify(payload.hints,null,2))}</pre></details>`:''}</section>`;
       }).join('')}</div>`;
     } else {
-      body=`<pre>${escapeHtml(JSON.stringify({metrics:c.metrics,thresholds:c.thresholds,hints:c.hints},null,2))}</pre>`;
+      body=`<details open><summary>Metrics</summary><pre>${escapeHtml(JSON.stringify(c.metrics||{},null,2))}</pre></details><details open><summary>Thresholds</summary><pre>${escapeHtml(JSON.stringify(c.thresholds||[],null,2))}</pre></details>${c.hints?.length?`<details open><summary>Troubleshooting</summary><pre>${escapeHtml(JSON.stringify(c.hints,null,2))}</pre></details>`:''}`;
     }
     const commands=Array.isArray(c.command_outputs)&&c.command_outputs.length
       ? c.command_outputs.join('\n')
       : 'No command was recorded (the check may have been skipped or stopped before execution).';
-    body+=`<details open><summary>Commands and output</summary><pre>${escapeHtml(commands)}</pre></details>`;
+    body+=`<details open><summary>Commands run</summary><pre>${escapeHtml(commands)}</pre></details>`;
+    const rawOutput=typeof c.raw_output==='string'&&c.raw_output
+      ? c.raw_output
+      : 'No raw output was recorded for this check.';
+    body+=`<details open><summary>Raw output</summary><pre>${escapeHtml(rawOutput)}</pre></details>`;
     const summaryMessage=hosts&&typeof hosts==='object'?`${Object.keys(hosts).length} nodes; ${groupHostResults(hosts).map(g=>`${g.nodes.length} node(s): ${g.payload.message||''}`).join('; ')}`:c.message;
     return `<details class="result-check"><summary><span class="status-pill ${escapeHtml(String(c.status || '').toLowerCase())}">${escapeHtml(c.status)}</span> ${escapeHtml(c.name)} <small>${Number(c.duration_s || 0).toFixed(1)}s</small> — ${escapeHtml(summaryMessage)}</summary>${body}${c.raw_output_file?`<a class="text-button" target="_blank" rel="noopener" href="/api/runs/${idForRaw()}/raw?file=${encodeURIComponent(c.raw_output_file)}">Open raw command and output →</a>`:''}</details>`;
   }).join('');

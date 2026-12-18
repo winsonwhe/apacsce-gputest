@@ -504,6 +504,22 @@ troubleshooting:
   gdr_perf:
   - Check nvidia-peermem, CUDA-enabled perftest support and GPU memory selection;
     compare device-memory bandwidth with host-memory RDMA.
+  nccl_single_allreduce:
+  - Compare the measured largest-size in-place and out-of-place bus bandwidth with
+    nccl.local_thresholds_gbs for the active SKU and GPU count.
+  - If bandwidth is below the threshold, check GPU count, NCCL topology, PCIe/NVLink
+    connectivity, GPU clocks, thermal throttling and concurrent system load before
+    lowering the threshold.
+  - If the command failed or the result table is missing, inspect NCCL output, CUDA/NCCL
+    versions, GPU visibility and the configured nccl-tests path.
+  nccl_single_alltoall:
+  - Compare the measured largest-size in-place and out-of-place bus bandwidth with
+    nccl.local_alltoall_thresholds_gbs for the active SKU and GPU count.
+  - If bandwidth is below the threshold, check GPU count, NCCL topology, PCIe/NVLink
+    connectivity, GPU clocks, thermal throttling and concurrent system load before
+    lowering the threshold.
+  - If the command failed or the result table is missing, inspect NCCL output, CUDA/NCCL
+    versions, GPU visibility and the configured nccl-tests path.
   ssh_connectivity:
   - Verify BatchMode SSH, trusted known_hosts and keys from the controller and launcher
     host to every peer.
