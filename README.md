@@ -70,7 +70,7 @@ The controller and UI expose the same registry. The UI **Test catalog** groups c
 | GPU performance and stress | `gpu_burn`, `gpu_fryer`, `nvbandwidth`, `babelstream` |
 | Distributed GPU communication | `nccl_single_allreduce`, `nccl_single_alltoall`, `nccl_multi_allreduce(v4 or v6)`, `nccl_multi_alltoall(v4 or v6)`, `imex` |
 | Storage and data services | `storage`, `lustre_client`, `filesystem_perf`, `object_storage`, `object_upload` |
-| Image and tools | `image_inventory`, `tool_inventory` |
+| Image and tools | `image_inventory`, `tool_inventory (nvidia-smi, numactl, dcgmi, ibv_devinfo in customed image)` |
 
 Storage, Lustre, object storage and other site-specific checks are opt-in. See the [full catalog](docs/test-catalog.md).
 

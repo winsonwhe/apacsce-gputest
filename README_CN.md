@@ -70,8 +70,7 @@ python3 -m gputest.cli run --sku gb300 --tests network_ping,tcp_bandwidth --ip-f
 | GPU 性能与压力 | `gpu_burn`、`gpu_fryer`、`nvbandwidth`、`babelstream` |
 | 分布式 GPU 通信 | `nccl_single_allreduce`、`nccl_single_alltoall`、`nccl_multi_allreduce(v4 or v6)`、`nccl_multi_alltoall(v4 or v6)`、`imex` |
 | 存储与数据服务 | `storage`、`lustre_client`、`filesystem_perf`、`object_storage`、`object_upload` |
-| 镜像和工具 | `image_inventory`、`tool_inventory` |
-| 可选诊断 | `storage`、`lustre_client`、`filesystem_perf`、`object_storage`、`object_upload` |
+| 镜像和工具 | `image_inventory`、`tool_inventory (nvidia-smi, numactl, dcgmi, ibv_devinfo in customed image)`  |
 
 存储、Lustre、对象存储和其他站点专用检查默认按需选择。详见[完整测试目录](docs/test-catalog_CN.md)。
 
