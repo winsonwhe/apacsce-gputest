@@ -63,17 +63,14 @@ The controller and UI expose the same registry. The UI **Test catalog** groups c
 
 | Category | Checks |
 |---|---|
-| Environment and topology | `network_mode` |
-| Onboarding checks | `nvidia_smi`, `software_versions`, `oca_version`, `numa_topology`, `numa_affinity`, `rdma_iface`, `rdma_link`, `gpu_topology`, `fabricmanager`, `imex`, `ssh_connectivity` |
-| RDMA performance | `rdma_bw(v4 or v6)`, `gpudirect_rdma`, `gdr_perf(v4 or v6)`, `rdma_lat(v4 or v6)`, `rdma_read(v4 or v6)`, `rdma_send(v4 or v6)` |
-| NCCL | `nccl_single_allreduce`, `nccl_single_alltoall`, `nccl_multi_allreduce(v4 or v6)`, `nccl_multi_alltoall(v4 or v6)` |
-| Network | `network_config(v4 or v6)`, `network_oci(v4 or v6)`, `network_ping(v4 or v6)`, `tcp_bandwidth(v4 or v6)` |
-| GPU and memory | `gpu_fryer`, `nvbandwidth`, `babelstream`, `dcgmi`, `gpu_burn` |
-| Hardware inventory | `cpu_inventory`, `memory_inventory`, `bom_nic_inventory`, `local_storage`, `rack_capacity` |
-| Additional health | `kernel_xid`, `ecc_remap`, `pcie_link`, `nvlink`, `clocks_throttle` |
-| Network health | `nic_inventory`, `mis_cabling`, `link_flapping` |
-| Image gate | `image_inventory`, `tool_inventory` |
-| Optional diagnostics | `storage`, `lustre_client`, `filesystem_perf`, `object_storage`, `object_upload` |
+| Environment and platform | `network_mode`, `cpu_inventory`, `memory_inventory`, `bom_nic_inventory`, `local_storage`, `local_nvme`, `rack_capacity`, `bom_inventory`, `numa_topology`, `numa_affinity`, `software_versions`, `oca_version`, `ssh_connectivity` |
+| GPU health and diagnostics | `nvidia_smi`, `gpu_topology`, `fabricmanager`, `kernel_xid`, `ecc_remap`, `pcie_link`, `nvlink`, `clocks_throttle`, `dcgmi` |
+| Network and fabric | `rdma_iface`, `rdma_link`, `nic_inventory`, `mis_cabling`, `link_flapping`, `network_config(v4 or v6)`, `network_oci(v4 or v6)`, `network_ping(v4 or v6)`, `tcp_bandwidth(v4 or v6)` |
+| RDMA performance | `gpudirect_rdma`, `rdma_perf(v4 or v6)`, `rdma_bw(v4 or v6)`, `rdma_lat(v4 or v6)`, `rdma_read(v4 or v6)`, `rdma_send(v4 or v6)`, `gdr_perf(v4 or v6)` |
+| GPU performance and stress | `gpu_burn`, `gpu_fryer`, `nvbandwidth`, `babelstream` |
+| Distributed GPU communication | `nccl_single_allreduce`, `nccl_single_alltoall`, `nccl_multi_allreduce(v4 or v6)`, `nccl_multi_alltoall(v4 or v6)`, `imex` |
+| Storage and data services | `storage`, `lustre_client`, `filesystem_perf`, `object_storage`, `object_upload` |
+| Image and tools | `image_inventory`, `tool_inventory` |
 
 Storage, Lustre, object storage and other site-specific checks are opt-in. See the [full catalog](docs/test-catalog.md).
 

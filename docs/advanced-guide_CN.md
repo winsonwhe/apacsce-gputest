@@ -160,7 +160,7 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 （默认是 `gpu-burn`），`--tests gpu_fryer` 会直接选择 Hugging Face 的 `gpu-fryer`。
 单独选择这两个测试之一且未指定 `--level` 时，默认使用 `basic`（默认配置下为 2 分钟）；显式指定的 `--level` 优先，其他测试选择仍默认为 `extended`。
 
-### 系统验证
+### 环境与平台
 
 | 类别 | 检查 | 内容与主要命令 | 条件 |
 |---|---|---|---|
@@ -169,7 +169,7 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 | onboarding | `numa_topology` | CPU 和内存 NUMA 拓扑；`numactl --hardware` | 全部 |
 | onboarding | `ssh_connectivity` | SSH 访问和启动端到其他主机的连接 | 全部；多主机 |
 
-### GPU 验证
+### GPU 健康与诊断
 
 | 类别 | 检查 | 内容与主要命令 | 条件 |
 |---|---|---|---|
@@ -188,7 +188,7 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 | burn | `gpu_burn` | 使用配置后端执行持续计算压力和健康监控 | `gpu_burn -m <percent>% [-tc] [-d] <seconds>` | 全部 |
 | burn | `gpu_fryer` | 使用 Hugging Face gpu-fryer 执行持续计算压力和健康监控 | `gpu-fryer [options] <seconds>` | 全部 |
 
-### 网络验证
+### 网络与 Fabric
 
 | 类别 | 检查 | 内容与主要命令 | 条件 |
 |---|---|---|---|
@@ -202,7 +202,7 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 | rdma | `rdma_read(v4 or v6)`、`rdma_send(v4 or v6)` | 各 rail 的读取或发送带宽；`ib_read_bw`、`ib_send_bw` | 多主机，需合适的 RDMA 设备 |
 | rdma | `gdr_perf(v4 or v6)` | 使用 GPU 内存的各 rail RDMA 写入带宽；`ib_write_bw --use_cuda` | 多主机，需支持 CUDA 的 perftest 和 GPUDirect RDMA |
 
-### 存储验证
+### 存储与数据服务
 
 | 类别 | 检查 | 内容与主要命令 | 条件 |
 |---|---|---|---|
@@ -212,7 +212,7 @@ burn 有两个独立的测试名称：`--tests gpu_burn` 使用 `gpu_burn.backen
 | diagnostics | `object_storage` | OCI Object Storage 下载吞吐；`oci os object get` | 需配置存储桶、已有对象、临时目录和读取权限 |
 | diagnostics | `object_upload` | OCI Object Storage 上传吞吐和临时对象清理；`oci os object put`、`delete` | 需配置源文件、存储桶、专用前缀、创建/删除权限及受支持的 OCI CLI |
 
-### 分布式 GPU 验证
+### 分布式 GPU 通信
 
 | 类别 | 检查 | 内容与主要命令 | 条件 |
 |---|---|---|---|

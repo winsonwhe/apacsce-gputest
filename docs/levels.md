@@ -15,11 +15,12 @@ Network checks use the same names for both families: `network_config(v4 or v6)`,
 
 The exact configured checks are:
 
-- `ubuntu_basic` / `basic` (22): `network_mode`, `nvidia_smi`, `software_versions`, `numa_topology`, `numa_affinity`, `rdma_iface`, `rdma_link`, `gpu_topology`, `imex`, `local_storage`, `rdma_bw`, `gpudirect_rdma`, `gdr_perf`, `rdma_lat`, `nccl_single_allreduce(single node)`, `nccl_single_alltoall(single node)`, `nccl_multi_allreduce(single rack, mutli-compute-tray)`, `nccl_multi_alltoall(single rack, mutli-compute-tray)`, `gpu_fryer`, `nvbandwidth`, `babelstream`, `dcgmi`.
-- `ubuntu_extended` / `extended` (44): all `basic` checks plus `cpu_inventory`, `memory_inventory`, `bom_nic_inventory`, `rack_capacity`, `oca_version`, `fabricmanager`, `ssh_connectivity`, `kernel_xid`, `ecc_remap`, `pcie_link`, `nvlink`, `clocks_throttle`, `rdma_read`, `rdma_send`, `gpu_burn`, `network_ping`, `tcp_bandwidth`, `nic_inventory`, `mis_cabling`, `link_flapping`, `network_config`, `network_oci`, `nccl_multi_allreduce(multi-node or multi rack, mutli-compute-tray)`, `(multi-node or multi rack, mutli-compute-tray)`.
+- `basic` / `ubuntu_basic` (22): `network_mode`, `nvidia_smi`, `software_versions`, `numa_topology`, `numa_affinity`, `rdma_iface`, `rdma_link`, `gpu_topology`, `imex`, `local_storage`, `rdma_bw`, `gpudirect_rdma`, `gdr_perf`, `rdma_lat`, `nccl_single_allreduce(single node)`, `nccl_single_alltoall(single node)`, `nccl_multi_allreduce(single rack, mutli-compute-tray)`, `nccl_multi_alltoall(single rack, mutli-compute-tray)`, `gpu_fryer`, `nvbandwidth`, `babelstream`, `dcgmi`.
+- `extended` / `ubuntu_extended` (44): all `basic` checks plus `cpu_inventory`, `memory_inventory`, `bom_nic_inventory`, `rack_capacity`, `oca_version`, `fabricmanager`, `ssh_connectivity`, `kernel_xid`, `ecc_remap`, `pcie_link`, `nvlink`, `clocks_throttle`, `rdma_read`, `rdma_send`, `gpu_burn`, `network_ping`, `tcp_bandwidth`, `nic_inventory`, `mis_cabling`, `link_flapping`, `network_config`, `network_oci`, `nccl_multi_allreduce(multi-node or multi rack, mutli-compute-tray)`, `(multi-node or multi rack, mutli-compute-tray)`.
 - `custom_image_basic` (24): `image_inventory`, `tool_inventory`, plus all `basic` checks.
 - `custom_image_extended` (46): `image_inventory`, `tool_inventory`, plus all `extended` checks.
 
 A10 uses `a10_basic`, `a10_extended`, `a10_custom_image_basic` and `a10_custom_image_extended`. These omit RDMA and multi-host checks because the supported A10 deployment has no RDMA fabric. Storage, Lustre, object storage and optional site-network checks remain opt-in.
 
 The level matrix and parameters are maintained in `config/base.yaml`; the source design is `gputest_levels.xlsx`.
+

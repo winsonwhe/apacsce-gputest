@@ -134,15 +134,13 @@ function environmentPreview(environment){
  return Object.entries(environment.nodes).map(([node,data], index)=>`<details class="environment-node"${index === 0 ? ' open' : ''}><summary>${esc(node)}</summary>${environmentSummary(data,esc)}</details>`).join('');
 }
 const detailCatalog=[
- ['Environment and topology',['network_mode']],
- ['Onboarding checks',['nvidia_smi','software_versions','oca_version','numa_topology','numa_affinity','rdma_iface','rdma_link','gpu_topology','fabricmanager','imex','ssh_connectivity']],
- ['RDMA performance',['rdma_bw','gpudirect_rdma','gdr_perf','rdma_lat','rdma_read','rdma_send']],
- ['NCCL',['nccl_single_allreduce','nccl_single_alltoall','nccl_multi_allreduce','nccl_multi_alltoall']],
- ['Network',['network_config','network_oci','network_ping','tcp_bandwidth']],
- ['GPU and memory',['gpu_fryer','nvbandwidth','babelstream','dcgmi','gpu_burn']],
- ['Hardware inventory',['cpu_inventory','memory_inventory','bom_nic_inventory','local_storage','rack_capacity']],
- ['Additional health',['kernel_xid','ecc_remap','pcie_link','nvlink','clocks_throttle']],
- ['Network health',['nic_inventory','mis_cabling','link_flapping']],
+ ['Environment and platform',['network_mode','cpu_inventory','memory_inventory','bom_nic_inventory','local_storage','local_nvme','rack_capacity','bom_inventory','numa_topology','numa_affinity','software_versions','oca_version','ssh_connectivity']],
+ ['GPU health and diagnostics',['nvidia_smi','gpu_topology','fabricmanager','kernel_xid','ecc_remap','pcie_link','nvlink','clocks_throttle','dcgmi']],
+ ['Network and fabric',['rdma_iface','rdma_link','nic_inventory','mis_cabling','link_flapping','network_config','network_oci','network_ping','tcp_bandwidth']],
+ ['RDMA performance',['gpudirect_rdma','rdma_perf','rdma_bw','rdma_lat','rdma_read','rdma_send','gdr_perf']],
+ ['GPU performance and stress',['gpu_burn','gpu_fryer','nvbandwidth','babelstream']],
+ ['Distributed GPU communication',['nccl_single_allreduce','nccl_single_alltoall','nccl_multi_allreduce','nccl_multi_alltoall','imex']],
+ ['Storage and data services',['storage','lustre_client','filesystem_perf','object_storage','object_upload']],
  ['Image gate',['image_inventory','tool_inventory']],
  ['Optional diagnostics',['storage','lustre_client','filesystem_perf','object_storage','object_upload']]
 ];

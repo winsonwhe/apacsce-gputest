@@ -248,7 +248,7 @@ health checks to performance and multi-host workloads within each group. This
 is a reading guide; levels and explicit `--tests` order determine execution.
 The Category column retains the CLI registry category.
 
-### System Validation
+### Environment and Platform
 
 | Category | Check | Test content | Main command(s) | Target SKUs / conditions |
 |---|---|---|---|---|
@@ -257,7 +257,7 @@ The Category column retains the CLI registry category.
 | onboarding | `numa_topology` | CPU and memory NUMA topology | `numactl --hardware` | All |
 | onboarding | `ssh_connectivity` | SSH access and launcher-to-peer connectivity | `hostname` over SSH; `ssh -o BatchMode=yes -o ConnectTimeout=10 -- <peer> hostname` from launcher | All; multi-host |
 
-### GPU Validation
+### GPU Health and Diagnostics
 
 | Category | Check | Test content | Main command(s) | Target SKUs / conditions |
 |---|---|---|---|---|
@@ -276,7 +276,7 @@ The Category column retains the CLI registry category.
 | burn | `gpu_burn` | Sustained GPU compute stress and health monitoring with the configured backend | `gpu_burn -m <percent>% [-tc] [-d] <seconds>` | All |
 | burn | `gpu_fryer` | Sustained GPU compute stress using Hugging Face gpu-fryer | `gpu-fryer [options] <seconds>` | All |
 
-### Network Validation
+### Network and Fabric
 
 | Category | Check | Test content | Main command(s) | Target SKUs / conditions |
 |---|---|---|---|---|
@@ -294,7 +294,7 @@ The Category column retains the CLI registry category.
 | rdma | `rdma_send(v4 or v6)` | Per-rail RDMA send bandwidth | `ib_send_bw [options] -d <device> [server-address]` | All; multi-host, suitable RDMA devices required |
 | rdma | `gdr_perf(v4 or v6)` | Per-rail RDMA write bandwidth using GPU memory | `ib_write_bw [options] --use_cuda -d <device> [server-address]` | All; multi-host, CUDA-enabled perftest and GPUDirect RDMA required |
 
-### Storage Validation
+### Storage and Data Services
 
 | Category | Check | Test content | Main command(s) | Target SKUs / conditions |
 |---|---|---|---|---|
@@ -304,7 +304,7 @@ The Category column retains the CLI registry category.
 | diagnostics | `object_storage` | OCI Object Storage download throughput | `oci os object get`; `wc`; temporary-file cleanup | All; enable and configure bucket, existing object, scratch directory and read access |
 | diagnostics | `object_upload` | OCI Object Storage upload throughput and temporary object cleanup | `oci os object put`; `oci os object delete` | All; enable and configure source file, bucket, dedicated prefix, create/delete access and supported OCI CLI |
 
-### Distributed GPU Validation
+### Distributed GPU Communication
 
 | Category | Check | Test content | Main command(s) | Target SKUs / conditions |
 |---|---|---|---|---|

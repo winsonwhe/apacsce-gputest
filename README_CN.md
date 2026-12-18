@@ -63,14 +63,14 @@ python3 -m gputest.cli run --sku gb300 --tests network_ping,tcp_bandwidth --ip-f
 
 | 类别 | 检查 |
 |---|---|
-| 环境与拓扑 | `network_mode` |
-| 板载检查 | `nvidia_smi`、`software_versions`、`oca_version`、`numa_topology`、`numa_affinity`、`rdma_iface`、`rdma_link`、`gpu_topology`、`fabricmanager`、`imex`、`ssh_connectivity` |
-| RDMA 性能 | `rdma_bw(v4 or v6)`、`gpudirect_rdma`、`gdr_perf(v4 or v6)`、`rdma_lat(v4 or v6)`、`rdma_read(v4 or v6)`、`rdma_send(v4 or v6)` |
-| NCCL | `nccl_single_allreduce`、`nccl_single_alltoall`、`nccl_multi_allreduce(v4 or v6)`、`nccl_multi_alltoall(v4 or v6)` |
-| 网络 | `network_config(v4 or v6)`、`network_oci(v4 or v6)`、`network_ping(v4 or v6)`、`tcp_bandwidth(v4 or v6)` |
-| GPU 与内存 | `gpu_fryer`、`nvbandwidth`、`babelstream`、`dcgmi`、`gpu_burn` |
-| 附加健康检查 | `kernel_xid`、`ecc_remap`、`pcie_link`、`nvlink`、`clocks_throttle` |
-| 网络健康 | `nic_inventory`、`mis_cabling`、`link_flapping` |
+| 环境与平台 | `network_mode`、`cpu_inventory`、`memory_inventory`、`bom_nic_inventory`、`local_storage`、`local_nvme`、`rack_capacity`、`bom_inventory`、`numa_topology`、`numa_affinity`、`software_versions`、`oca_version`、`ssh_connectivity` |
+| GPU 健康与诊断 | `nvidia_smi`、`gpu_topology`、`fabricmanager`、`kernel_xid`、`ecc_remap`、`pcie_link`、`nvlink`、`clocks_throttle`、`dcgmi` |
+| 网络与 Fabric | `rdma_iface`、`rdma_link`、`nic_inventory`、`mis_cabling`、`link_flapping`、`network_config(v4 or v6)`、`network_oci(v4 or v6)`、`network_ping(v4 or v6)`、`tcp_bandwidth(v4 or v6)` |
+| RDMA 性能 | `gpudirect_rdma`、`rdma_perf(v4 or v6)`、`rdma_bw(v4 or v6)`、`rdma_lat(v4 or v6)`、`rdma_read(v4 or v6)`、`rdma_send(v4 or v6)`、`gdr_perf(v4 or v6)` |
+| GPU 性能与压力 | `gpu_burn`、`gpu_fryer`、`nvbandwidth`、`babelstream` |
+| 分布式 GPU 通信 | `nccl_single_allreduce`、`nccl_single_alltoall`、`nccl_multi_allreduce(v4 or v6)`、`nccl_multi_alltoall(v4 or v6)`、`imex` |
+| 存储与数据服务 | `storage`、`lustre_client`、`filesystem_perf`、`object_storage`、`object_upload` |
+| 镜像门禁 | `image_inventory`、`tool_inventory` |
 | 镜像门禁 | `image_inventory`、`tool_inventory` |
 | 可选诊断 | `storage`、`lustre_client`、`filesystem_perf`、`object_storage`、`object_upload` |
 
