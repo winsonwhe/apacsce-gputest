@@ -35,6 +35,18 @@ def test_network_probes_and_thresholds(tmp_path):
     assert [r.status for r in run_checks(['nic_inventory', 'tcp_bandwidth'], ctx)] == ['FAIL', 'FAIL']
 
 
+def test_a10_inventory_collects_without_bom_or_interface_expectations(tmp_path):
+    ctx = RunContext(load_config(ROOT / 'config'), 'a10', [], mock=True,
+                     results_dir=tmp_path)
+    cpu, nic = run_checks(['cpu_inventory', 'nic_inventory'], ctx)
+    assert cpu.status == 'PASS'
+    assert cpu.message == 'CPU inventory collected'
+    assert cpu.metrics['cpu']['sockets'] == 1
+    assert nic.status == 'PASS'
+    assert [item['ifname'] for item in nic.metrics['interfaces']] == ['ens300np0', 'ens340np1']
+    assert nic.metrics['interfaces'][0]['operstate'] == 'UP'
+
+
 def test_ping_partial_loss_and_seeded_sampling(tmp_path, monkeypatch):
     ctx = context(tmp_path)
     paths = [{'source': '10.0.0.1', 'target': f'10.0.0.{n}', 'family': 'ipv4'} for n in (2, 3, 4)]

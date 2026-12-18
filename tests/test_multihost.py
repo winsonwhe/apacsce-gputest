@@ -359,11 +359,14 @@ def test_local_alltoall_for_every_sku(tmp_path, sku):
     ctx.nodes = []
     assert 'nccl_single_alltoall' in ctx.config['levels'].get(f'{sku}_extended', ctx.config['levels']['extended'])
     result = run_checks(['nccl_single_alltoall'], ctx)[0]
-    assert result.status == 'WARN'
+    assert result.status == ('PASS' if sku == 'a10' else 'WARN')
     assert result.metrics['gpu_count'] == ctx.sku_config()['gpu_count']
     assert 'alltoall_perf' in result.metrics['command']
     assert result.metrics['busbw_gbs'] == 680.70
-    ctx.config['nccl']['local_alltoall_threshold_gbs'] = 700
+    if sku == 'a10':
+        ctx.config['nccl']['local_alltoall_thresholds_gbs']['a10'][4] = 700
+    else:
+        ctx.config['nccl']['local_alltoall_threshold_gbs'] = 700
     assert run_checks(['nccl_single_alltoall'], ctx)[0].status == 'FAIL'
 
 
@@ -382,7 +385,8 @@ def test_local_allreduce_uses_sku_gpu_count_calibration(tmp_path, monkeypatch):
     ctx.config['nccl']['local_thresholds_gbs']['a10'][2] = 15
     assert run_checks(['nccl_single_allreduce'], ctx)[0].status == 'FAIL'
     ctx.config['skus']['a10']['gpu_count'] = 4
-    assert run_checks(['nccl_single_allreduce'], ctx)[0].status == 'WARN'
+    assert run_checks(['nccl_single_allreduce'], ctx)[0].status == 'FAIL'
+    assert run_checks(['nccl_single_allreduce'], ctx)[0].metrics['threshold_gbs'] == 18.33
 
 
 def test_local_alltoall_uses_sku_gpu_count_calibration(tmp_path, monkeypatch):

@@ -204,15 +204,27 @@ def _bom_skip(ctx: RunContext, name: str) -> Result | None:
     return None
 
 
-def _bom_run(ctx: RunContext, tool: str, args: list[str], fixture: str, raw: list[str]):
-    rr = ctx.run([ctx.config['tools'][tool], *args], timeout=30, mock_fixture=fixture)
-    raw.append(f"$ {ctx.config['tools'][tool]} {' '.join(args)}\n{rr.stdout}{rr.stderr}")
+def _bom_run(ctx: RunContext, tool: str, args: list[str], fixture: str, raw: list[str], *, sudo: bool = False):
+    command = [ctx.config['tools'][tool], *args]
+    rr = ctx.run(command, timeout=30, sudo=sudo, mock_fixture=fixture)
+    displayed = ['sudo', '-n', *command] if sudo else command
+    raw.append(f"$ {' '.join(displayed)}\n{rr.stdout}{rr.stderr}")
     return rr
 
 
 @check('cpu_inventory', category='onboarding')
 def cpu_inventory(ctx: RunContext) -> Result:
-    """Validate configured CPU socket and logical-CPU counts."""
+    """Collect CPU inventory, validating BOM expectations for non-A10 SKUs."""
+    if ctx.sku == 'a10':
+        raw = []
+        rr = _bom_run(ctx, 'lscpu', [], 'lscpu_a10.txt', raw)
+        if rr.skipped:
+            return Result('cpu_inventory', 'SKIP', 'dry-run', _raw=''.join(raw))
+        if rr.returncode:
+            return Result('cpu_inventory', 'WARN', 'lscpu unavailable', _raw=''.join(raw))
+        parsed = parsers.parse_lscpu(rr.stdout)
+        metrics = {'cpu': {k: parsed[k] for k in ('sockets', 'cpus', 'cores_per_socket')}}
+        return Result('cpu_inventory', 'PASS', 'CPU inventory collected', metrics, _raw=''.join(raw))
     if skipped := _bom_skip(ctx, 'cpu_inventory'):
         return skipped
     bom, raw = _bom_config(ctx), []
@@ -380,7 +392,11 @@ def local_storage(ctx: RunContext) -> Result:
             issues.append(f'local disk capacity: expected about {expected_text} per disk, found {capacities_gb} GB')
     smart_errors, smart_counters_seen = [], False
     for row in nvme_rows:
-        smart = _bom_run(ctx, 'nvme', ['smart-log', row['device']], f'nvme_smart_{prefix}.txt', raw)
+        # NVMe SMART logs require access to the controller device on many hosts.
+        # Use non-interactive sudo so remote checks can collect counters without
+        # hanging for a password; a denied sudo remains a visible WARN below.
+        smart = _bom_run(ctx, 'nvme', ['smart-log', row['device']], f'nvme_smart_{prefix}.txt', raw,
+                         sudo=True)
         parsed = parsers.parse_nvme_smart_log(smart.stdout) if smart.returncode == 0 else {}
         smart_counters_seen = smart_counters_seen or any(key in parsed for key in ('critical_warning', 'media_errors', 'num_err_log_entries'))
         for key in ('critical_warning', 'media_errors', 'num_err_log_entries'):

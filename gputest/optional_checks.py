@@ -1,5 +1,6 @@
 """Opt-in host networking and storage checks."""
 
+import json
 import random
 import re
 import uuid
@@ -87,6 +88,24 @@ def _run(ctx, cmd, raw, fixture, timeout):
 def nic_inventory(ctx):
     """Check configured host interfaces and optionally compare LLDP peer identifiers."""
     cfg = ctx.config.get('nic_inventory', {})
+    if ctx.sku == 'a10':
+        raw = []
+        rr = _run(ctx, [ctx.config['tools']['ip'], '-j', 'link', 'show'], raw,
+                   'ip_link_a10.json', cfg.get('timeout_s', 30))
+        if ctx.dry_run:
+            return Result('nic_inventory', 'SKIP', 'dry-run', _raw='\n'.join(raw))
+        if rr.returncode:
+            return Result('nic_inventory', 'WARN', 'interface inventory unavailable', _raw='\n'.join(raw))
+        try:
+            links = json.loads(rr.stdout or '[]')
+        except (TypeError, ValueError):
+            return Result('nic_inventory', 'WARN', 'invalid interface inventory output', _raw='\n'.join(raw))
+        interfaces = [
+            {key: link.get(key) for key in ('ifindex', 'ifname', 'operstate', 'flags', 'address', 'mtu')}
+            for link in links if link.get('ifname') != 'lo'
+        ]
+        return Result('nic_inventory', 'PASS', f'{len(interfaces)} interfaces discovered',
+                      {'interfaces': interfaces}, _raw='\n'.join(raw))
     interfaces = cfg.get('interfaces', [])
     if not cfg.get('enabled') or not interfaces:
         return Result('nic_inventory', 'SKIP', 'configure nic_inventory interfaces')
