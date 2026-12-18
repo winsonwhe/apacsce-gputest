@@ -51,7 +51,7 @@ python3 -m gputest.cli run --sku gb300 --tests network_ping,tcp_bandwidth --ip-f
 | 级别 | 用途 |
 |---|---|
 | `basic/ubuntu_basic` | 完整 Ubuntu 基线矩阵，包括拓扑、板载健康、RDMA/NCCL、GPU 与内存、DCGM r2 和低成本健康检查。 |
-| `basic/ubuntu_extended` | 在 `basic` 上增加项目专用 BOM、服务、内核、PCIe、NVLink、时钟、SSH、RDMA read/send、burn、网络和 IPv6 诊断。 |
+| `extended/ubuntu_extended` | 在 `basic` 上增加项目专用 BOM、服务、内核、PCIe、NVLink、时钟、SSH、RDMA read/send、burn、网络和 IPv6 诊断。 |
 | `custom_image_basic` | 先执行 `image_inventory`、`tool_inventory` 镜像门禁，再执行 `basic`。 |
 | `custom_image_extended` | 先执行 `image_inventory`、`tool_inventory` 镜像门禁，再执行 `extended`。 |
 
