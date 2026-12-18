@@ -654,3 +654,19 @@ class TestBomInventoryCheck:
         result = run_checks(['local_storage'], ctx)[0]
         assert result.status == 'PASS'
         assert result.message == '1 local disks, 100 GB per disk, 100 GB total'
+
+    def test_nvme_error_log_count_is_warning_not_storage_failure(self, tmp_path, monkeypatch):
+        ctx = _ctx('gb300', tmp_path=tmp_path)
+        original_run = ctx.run
+
+        def execute(command, **kwargs):
+            if 'smart-log' in command:
+                return RunResult(
+                    'critical_warning : 0\nmedia_errors : 0\nnum_err_log_entries : 8\n',
+                    '', 0, 0)
+            return original_run(command, **kwargs)
+
+        monkeypatch.setattr(ctx, 'run', execute)
+        result = run_checks(['local_storage'], ctx)[0]
+        assert result.status == 'WARN'
+        assert 'num_err_log_entries=8' in result.message

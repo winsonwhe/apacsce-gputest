@@ -390,7 +390,7 @@ def local_storage(ctx: RunContext) -> Result:
         if any(abs(value - expected_gb) > 25 for value in capacities_gb):
             expected_text = f'{expected_capacity_gb:g} GB' if expected_capacity_gb is not None else f'{expected_capacity_tb:g} TB'
             issues.append(f'local disk capacity: expected about {expected_text} per disk, found {capacities_gb} GB')
-    smart_errors, smart_counters_seen = [], False
+    smart_errors, smart_log_entries, smart_counters_seen = [], [], False
     for row in nvme_rows:
         # NVMe SMART logs require access to the controller device on many hosts.
         # Use non-interactive sudo so remote checks can collect counters without
@@ -399,11 +399,18 @@ def local_storage(ctx: RunContext) -> Result:
                          sudo=True)
         parsed = parsers.parse_nvme_smart_log(smart.stdout) if smart.returncode == 0 else {}
         smart_counters_seen = smart_counters_seen or any(key in parsed for key in ('critical_warning', 'media_errors', 'num_err_log_entries'))
-        for key in ('critical_warning', 'media_errors', 'num_err_log_entries'):
+        for key in ('critical_warning', 'media_errors'):
             if parsed.get(key) not in (None, 0):
                 smart_errors.append(f"{row['device']} {key}={parsed[key]}")
+        # This is a cumulative controller error-log count.  A non-zero value
+        # can describe historical transport/controller events and is not by
+        # itself evidence of current media failure.
+        if parsed.get('num_err_log_entries') not in (None, 0):
+            smart_log_entries.append(f"{row['device']} num_err_log_entries={parsed['num_err_log_entries']}")
     if smart_errors:
         issues.append('NVMe SMART errors: ' + ', '.join(smart_errors))
+    if smart_log_entries:
+        warnings.append('NVMe SMART error log entries: ' + ', '.join(smart_log_entries))
     elif nvme_rows and not smart_counters_seen:
         warnings.append('NVMe SMART error counters unavailable')
     if not bom.get('enabled') and not (expected_count or expected_capacity_tb or expected_capacity_gb or profiles):
